@@ -47,6 +47,7 @@ passing tests, screenshots and videos.
 ```sh
 npm run build      # outputs to dist/, served under /dough-calculator/
 npm run preview    # serve the build at http://localhost:4173/dough-calculator/
+npm run icons      # re-render the PNG app icons from public/icon.svg (after editing it)
 ```
 
 Every push to `main` is built and deployed to GitHub Pages by `.github/workflows/deploy.yml`.

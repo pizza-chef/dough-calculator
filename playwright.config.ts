@@ -11,7 +11,12 @@ export default defineConfig({
   retries: 0,
   workers: process.env.CI ? 2 : undefined,
   outputDir: 'test-results/e2e',
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  // The JSON results feed scripts/verification-report.mjs (npm run verify).
+  reporter: [
+    ['list'],
+    ['html', { open: 'never', outputFolder: 'playwright-report' }],
+    ['json', { outputFile: 'test-results/playwright.json' }],
+  ],
   use: {
     baseURL: 'http://localhost:4173/dough-calculator/',
     locale: 'en-US',
@@ -19,9 +24,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: proof ? 'on' : 'retain-on-failure',
   },
+  // metadata is copied into the JSON report, where the verification report reads it.
   projects: [
     {
       name: 'mobile',
+      metadata: { viewport: '375 × 812', deviceScaleFactor: 2 },
       use: {
         browserName: 'chromium',
         viewport: { width: 375, height: 812 },
@@ -32,9 +39,11 @@ export default defineConfig({
     },
     {
       name: 'desktop',
+      metadata: { viewport: '1280 × 800', deviceScaleFactor: 1 },
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 1,
       },
     },
   ],
