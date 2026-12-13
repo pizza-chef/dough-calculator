@@ -253,10 +253,10 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
   - [x] Open every screenshot from this phase (read the PNGs) and confirm each one shows what its FR claims: correct numbers, readable layout, nothing cut off or overlapping. Fix anything that looks wrong even if the test passed.
 
 ### Phase 4 — Add to Home Screen
-- [ ] `public/manifest.webmanifest` (name, short name, icons 192 and 512, `start_url` and `scope` = `/dough-calculator/`, display `standalone`, theme and background colours). Vite does not rewrite paths inside the manifest, so icon paths must be relative to it or start with `/dough-calculator/`.
-- [ ] App icon drawn as an SVG, with the PNGs rendered from it by a small script (for example `sharp` as a dev dependency): 192, 512 and a 180 px `apple-touch-icon`. Link the manifest and icons in `index.html` and add `theme-color` meta for light and dark.
-- [ ] FR-22 e2e: fetch the manifest and every icon it lists from the preview server (all 200, correct content types), check `index.html` links them under `/dough-calculator/`, and attach a screenshot of the 512 px icon.
-- [ ] **Gate 4**: `npm run build` and `npm run test:e2e` pass; the built `dist/index.html` references the manifest and icons with the `/dough-calculator/` base path.
+- [x] `public/manifest.webmanifest` (name, short name, icons 192 and 512, `start_url` and `scope` = `/dough-calculator/`, display `standalone`, theme and background colours). Vite does not rewrite paths inside the manifest, so icon paths must be relative to it or start with `/dough-calculator/`.
+- [x] App icon drawn as an SVG, with the PNGs rendered from it by a small script (for example `sharp` as a dev dependency): 192, 512 and a 180 px `apple-touch-icon`. Link the manifest and icons in `index.html` and add `theme-color` meta for light and dark.
+- [x] FR-22 e2e: fetch the manifest and every icon it lists from the preview server (all 200, correct content types), check `index.html` links them under `/dough-calculator/`, and attach a screenshot of the 512 px icon.
+- [x] **Gate 4**: `npm run build` and `npm run test:e2e` pass; the built `dist/index.html` references the manifest and icons with the `/dough-calculator/` base path.
 
 ### Phase 5 — Verification report (proof of every FR)
 - [ ] `docs/functional-requirements.json` with FR-01 to FR-23, matching the table in section 1 (FR-23 has `"proof": "post-deploy"`).
