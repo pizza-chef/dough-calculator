@@ -269,8 +269,8 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 - [x] `.github/workflows/ci.yml`: on pull request and on push to `main`, run `npm ci`, `npm run check`, `npm test`, `npm run build`, then `npx playwright install --with-deps chromium` and `npm run test:e2e` on Node 22 (`actions/setup-node` with npm cache). Upload `playwright-report/` and `test-results/` as a build artifact on every run (`if: always()`), so the screenshots and videos can be seen for any run.
 - [x] `.github/workflows/deploy.yml`: on push to `main` and manual dispatch. Build job: `npm ci`, `npm test`, `npm run build`, then `actions/upload-pages-artifact` with `path: dist`. Deploy job: `actions/deploy-pages`, with `permissions: { contents: read, pages: write, id-token: write }`, `environment: { name: github-pages, url: <deploy step's page_url> }` and `concurrency: { group: pages, cancel-in-progress: false }`.
 - [x] Enable Pages with the GitHub Actions source (needed before the first deploy): `gh api -X POST repos/pizza-chef/dough-calculator/pages -f build_type=workflow`. If it answers 409 (already enabled), run the same call with `-X PUT`.
-- [ ] Push the branch over SSH and open the PR into `main` with `gh pr create --draft`.
-- [ ] **Gate 6**: CI is green on the PR (unit, component and e2e), the artifact with screenshots is uploaded, and `gh api repos/pizza-chef/dough-calculator/pages` shows `"build_type": "workflow"`.
+- [x] Push the branch over SSH and open the PR into `main` with `gh pr create --draft`.
+- [x] **Gate 6**: CI is green on the PR (unit, component and e2e), the artifact with screenshots is uploaded, and `gh api repos/pizza-chef/dough-calculator/pages` shows `"build_type": "workflow"`.
 
 ### Phase 7 — Independent review and merge
 The build agent (who wrote the code and opened the PR) **must not review its own PR**. Review is done by a separate review agent that wrote none of the code.
