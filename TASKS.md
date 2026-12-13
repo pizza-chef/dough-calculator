@@ -210,17 +210,17 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 - [x] **Gate 1**: `npm test` all green, `npm run check` clean. Do not start Phase 2 until both pass.
 
 ### Phase 2 — State and persistence (`src/lib/storage.ts`, `src/lib/state.svelte.ts`)
-- [ ] `storage.ts` (plain TypeScript, no runes): safe `load` / `save` with a versioned key, the schema check from the Storage spec, and a detected "storage unavailable" mode.
-- [ ] Saved-dough operations in `storage.ts` as pure functions on plain arrays: save as new, overwrite, rename, delete, load (updates last used), list sorted by last used, and `summarize(inputs)` for the one-line summary.
-- [ ] `state.svelte.ts` (see Stack): inputs in `$state`, result as `$derived(calculateDough(inputs))`, the saved list, the storage-unavailable flag, and a `startAutosave()` function that `App.svelte` calls during init (its `$effect` saves `$state.snapshot(inputs)`).
-- [ ] Unit tests (`src/lib/storage.test.ts`, mock or in-memory localStorage):
-  - [ ] Round-trip save/load of current inputs.
-  - [ ] Corrupt JSON, wrong version and missing fields fall back to defaults without throwing; one invalid saved entry is dropped and the others are kept.
-  - [ ] Storage throwing (unavailable or full) does not crash and reports unavailable.
-  - [ ] Saved-dough create / rename / overwrite / delete / sort by last used; loading updates last used.
-  - [ ] Summary line format (`Direct · 65% · 4 × 250 g`, `Biga 50% · 65% · 4 × 250 g`).
-- [ ] State tests (`src/lib/state.test.ts`): changing an input updates the result; Poolish → Biga → Poolish and Poolish → Direct → Biga each show that type's own preferment values; editing the form after saving does not change the saved entry.
-- [ ] **Gate 2**: `npm test` all green, `npm run check` clean.
+- [x] `storage.ts` (plain TypeScript, no runes): safe `load` / `save` with a versioned key, the schema check from the Storage spec, and a detected "storage unavailable" mode.
+- [x] Saved-dough operations in `storage.ts` as pure functions on plain arrays: save as new, overwrite, rename, delete, load (updates last used), list sorted by last used, and `summarize(inputs)` for the one-line summary.
+- [x] `state.svelte.ts` (see Stack): inputs in `$state`, result as `$derived(calculateDough(inputs))`, the saved list, the storage-unavailable flag, and a `startAutosave()` function that `App.svelte` calls during init (its `$effect` saves `$state.snapshot(inputs)`).
+- [x] Unit tests (`src/lib/storage.test.ts`, mock or in-memory localStorage):
+  - [x] Round-trip save/load of current inputs.
+  - [x] Corrupt JSON, wrong version and missing fields fall back to defaults without throwing; one invalid saved entry is dropped and the others are kept.
+  - [x] Storage throwing (unavailable or full) does not crash and reports unavailable.
+  - [x] Saved-dough create / rename / overwrite / delete / sort by last used; loading updates last used.
+  - [x] Summary line format (`Direct · 65% · 4 × 250 g`, `Biga 50% · 65% · 4 × 250 g`).
+- [x] State tests (`src/lib/state.test.ts`): changing an input updates the result; Poolish → Biga → Poolish and Poolish → Direct → Biga each show that type's own preferment values; editing the form after saving does not change the saved entry.
+- [x] **Gate 2**: `npm test` all green, `npm run check` clean.
 
 ### Phase 3 — UI components (`src/components/`)
 - [ ] `NumberField.svelte`: label, unit suffix, − / + steppers, `type="text"` + `inputmode`, min / max / step, raw-text editing with `parseNumber`, inline error with `aria-describedby`, 44 px targets, 16 px+ font (see Mobile spec).
