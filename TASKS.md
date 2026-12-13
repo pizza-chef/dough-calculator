@@ -259,11 +259,11 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 - [x] **Gate 4**: `npm run build` and `npm run test:e2e` pass; the built `dist/index.html` references the manifest and icons with the `/dough-calculator/` base path.
 
 ### Phase 5 — Verification report (proof of every FR)
-- [ ] `docs/functional-requirements.json` with FR-01 to FR-23, matching the table in section 1 (FR-23 has `"proof": "post-deploy"`).
-- [ ] Add the Vitest and Playwright JSON reporters (written to `test-results/`), `scripts/verification-report.mjs` and the `npm run verify` script, per "Testing and proof".
-- [ ] Check that the report fails properly: temporarily rename an FR tag in one test, run `npm run verify`, confirm it exits non-zero and shows that FR as a gap, then undo the change.
-- [ ] Run `npm run verify` and commit `docs/VERIFICATION.md` and `docs/verification/`. Link the report from `README.md`.
-- [ ] **Gate 5**: `npm run verify` exits 0; every FR except FR-23 shows ✅ with at least one screenshot, and the flow FRs have a screenshot sequence and a video. Open `docs/VERIFICATION.md` and every image it embeds (read the PNGs) and confirm each one matches its FR. `docs/verification/` is under about 15 MB.
+- [x] `docs/functional-requirements.json` with FR-01 to FR-23, matching the table in section 1 (FR-23 has `"proof": "post-deploy"`).
+- [x] Add the Vitest and Playwright JSON reporters (written to `test-results/`), `scripts/verification-report.mjs` and the `npm run verify` script, per "Testing and proof".
+- [x] Check that the report fails properly: temporarily rename an FR tag in one test, run `npm run verify`, confirm it exits non-zero and shows that FR as a gap, then undo the change.
+- [x] Run `npm run verify` and commit `docs/VERIFICATION.md` and `docs/verification/`. Link the report from `README.md`.
+- [x] **Gate 5**: `npm run verify` exits 0; every FR except FR-23 shows ✅ with at least one screenshot, and the flow FRs have a screenshot sequence and a video. Open `docs/VERIFICATION.md` and every image it embeds (read the PNGs) and confirm each one matches its FR. `docs/verification/` is under about 15 MB.
 
 ### Phase 6 — CI and deploy
 - [ ] `.github/workflows/ci.yml`: on pull request and on push to `main`, run `npm ci`, `npm run check`, `npm test`, `npm run build`, then `npx playwright install --with-deps chromium` and `npm run test:e2e` on Node 22 (`actions/setup-node` with npm cache). Upload `playwright-report/` and `test-results/` as a build artifact on every run (`if: always()`), so the screenshots and videos can be seen for any run.
