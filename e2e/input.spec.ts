@@ -54,9 +54,13 @@ test('FR-19 a decimal comma is accepted and the − / + steppers clamp to the ra
   const minus = page.getByRole('button', { name: 'Decrease Yeast (IDY)' })
   for (let i = 0; i < 8; i++) await press(minus, testInfo)
   await expect(yeast).toHaveValue('0')
+  await expect(page.locator('#yeastPct-error')).toHaveCount(0)
+  await shot('FR-19-step-5-yeast-minus-clamps-at-0', yeastField)
+
+  // 6. + from 0 steps to exactly 0.05.
   await press(page.getByRole('button', { name: 'Increase Yeast (IDY)' }), testInfo)
   await expect(yeast).toHaveValue('0.05')
-  await shot('FR-19-step-5-yeast-steps-0.05-and-clamps-at-0', yeastField)
+  await shot('FR-19-step-6-yeast-plus-steps-to-0.05', yeastField)
 })
 
 test('FR-19 number fields are text fields with a numeric keyboard (not type=number)', async ({ page }) => {

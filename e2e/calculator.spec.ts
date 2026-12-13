@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts'
-import { card, chooseType, field, openApp, row, setField } from './helpers.ts'
+import { card, chooseType, field, formulaCard, openApp, row, setField } from './helpers.ts'
 
 test.beforeEach(async ({ page }) => {
   await openApp(page)
@@ -182,7 +182,7 @@ test.describe('preferment flour and errors', () => {
       await expect(row(page, 'totals-card', key)).toHaveText('—')
     }
     await expect(page.getByTestId('summary-bar')).not.toContainText(/\d/)
-    await proof('FR-12-out-of-range-hydration', page.locator('.field', { has: input }), { padding: 16 })
+    await proof('FR-12-out-of-range-hydration', formulaCard(page))
     await proof('FR-12-results-dash', page.locator('#results'))
   })
 

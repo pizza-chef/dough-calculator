@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts'
-import { card, chooseType, field, openApp, openMoreIngredients, setField } from './helpers.ts'
+import { card, chooseType, field, formulaCard, openApp, openMoreIngredients, setField } from './helpers.ts'
 
 test('FR-20 light and dark themes follow the system setting', async ({ page, proof }) => {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -81,7 +81,7 @@ test('FR-21 every input has a visible label and errors are linked with aria-desc
   expect(describedBy[0]).toBe('saltPct-error')
   await expect(page.locator('#saltPct-error')).toHaveText('Enter a number.')
   await expect(salt).toHaveAccessibleDescription(/^Enter a number\./)
-  await proof('FR-21-error-linked-with-aria-describedby', page.locator('.field', { has: salt }), { padding: 16 })
+  await proof('FR-21-error-linked-with-aria-describedby', formulaCard(page))
 
   await setField(page, 'Preferment flour', '0')
   await expect(field(page, 'Preferment flour')).toHaveAccessibleDescription(/Enter a value from 1 to 100\./)

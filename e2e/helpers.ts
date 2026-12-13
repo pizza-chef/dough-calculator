@@ -66,3 +66,8 @@ export async function saveDough(page: Page, name: string): Promise<void> {
 
 export const savedNames = (page: Page): Promise<string[]> =>
   page.locator('[data-testid="saved-entry"] .name').allTextContents()
+
+/** The Formula input card (hydration, whole wheat, salt, yeast, more ingredients). */
+export function formulaCard(page: Page): Locator {
+  return page.locator('section.card', { has: page.getByRole('heading', { name: 'Formula' }) })
+}

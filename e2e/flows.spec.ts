@@ -39,13 +39,21 @@ test('FR-13 poolish and biga each remember their own preferment settings', async
   await chooseType(page, 'Direct')
   await expect(prefInputs).toHaveCount(0)
   await expect(field(page, 'Hydration')).toHaveValue('68')
-  await proof('FR-13-step-5-direct-no-preferment', page.locator('section.card', { has: page.getByRole('heading', { name: 'Formula' }) }))
+  await expect(page.getByRole('radio', { name: 'Direct' })).toBeChecked()
+  await proof(
+    'FR-13-step-5-direct-selected',
+    page.locator('section.card', { has: page.getByRole('radiogroup', { name: 'Dough type' }) }),
+  )
+  await proof(
+    'FR-13-step-6-direct-no-preferment-hydration-68-kept',
+    page.locator('section.card', { has: page.getByRole('heading', { name: 'Formula' }) }),
+  )
 
   await chooseType(page, 'Biga')
   await expect(pct).toHaveValue('70')
   await expect(yeast).toHaveValue('0.4')
   await expect(card(page, 'preferment-card').getByText('70% of the flour')).toBeVisible()
-  await proof('FR-13-step-6-biga-70-percent-kept', prefInputs)
+  await proof('FR-13-step-7-biga-70-percent-kept', prefInputs)
 })
 
 test('FR-14 the current inputs are autosaved and restored after a reload', async ({ page, proof }) => {
@@ -154,13 +162,14 @@ test('FR-16 corrupt saved data does not break the app', async ({ page, proof }) 
   await page.reload()
   await expect(field(page, 'Hydration')).toHaveValue('65')
   await expect(row(page, 'totals-card', 'flour')).toHaveText('595 g')
+  await proof('FR-16-corrupt-data-falls-back-to-defaults', card(page, 'totals-card'))
   await setField(page, 'Hydration', '70')
   await expect(row(page, 'totals-card', 'water')).toHaveText('404 g')
   await expect(page.getByTestId('storage-notice')).toHaveCount(0)
   // The corrupt value was replaced with valid data.
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('dough-calculator:v1')!))
   expect(stored.current.hydrationPct).toBe(70)
-  await proof('FR-16-corrupt-data-falls-back-to-defaults', card(page, 'totals-card'))
+  await proof('FR-16-app-keeps-working-at-70-percent', card(page, 'totals-card'))
 })
 
 test('FR-16 a saved list with one bad entry keeps the good ones', async ({ page, proof }) => {
