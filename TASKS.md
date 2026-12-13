@@ -175,16 +175,16 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 
 ### Phase 0 — Repo and scaffold
 - [x] Public repo `pizza-chef/dough-calculator` created, `origin` set to `git@github.com:pizza-chef/dough-calculator.git`, and `TASKS.md` committed and pushed to `main` (done during planning; do not recreate it).
-- [ ] Create a feature branch (for example `feat/dough-calculator`). All further work happens on it and reaches `main` through one PR (Phases 6–7).
-- [ ] Scaffold in a temp folder outside the repo with `npm create vite@latest <temp-folder> -- --template svelte-ts` (decline any "install and start now" prompt), then copy the files into the repo root. Never let the CLI empty the repo folder: it would delete `TASKS.md`.
-- [ ] Run `npm install` and commit `package-lock.json` (CI uses `npm ci`).
-- [ ] Remove the Vite demo content (counter, logos, demo CSS). Leave a minimal `App.svelte` with an `<h1>`.
-- [ ] Set `base: '/dough-calculator/'` in `vite.config.ts` and `compilerOptions: { runes: true }` in `svelte.config.js`.
-- [ ] Add Vitest, jsdom and `@testing-library/svelte` as dev dependencies, with the `test` block (`environment: 'jsdom'`) and `svelteTesting()` plugin described under Stack. npm scripts: `dev`, `build`, `preview`, `check` (keep the template's svelte-check + tsc script), `test` (`vitest run`).
-- [ ] Smoke test `src/App.test.ts`: renders `App.svelte` and finds the `<h1>`. This proves component tests work before Phase 3.
-- [ ] Add Playwright per "Testing and proof" (`playwright.config.ts`, `e2e/` folder, `npx playwright install chromium`), and make Vitest ignore `e2e/`. Smoke e2e `e2e/smoke.spec.ts`: the app shell loads at `/dough-calculator/` on both projects with no console errors, and it attaches a screenshot.
-- [ ] Make sure `.gitignore` covers node_modules, dist, coverage, `test-results/` and `playwright-report/`. Replace the template `README.md` (what it is, live URL, how to run, test, verify and build).
-- [ ] **Gate 0**: `npm ci`, `npm run check`, `npm test` (smoke test passes), `npm run build` and `npm run test:e2e` (smoke e2e passes on mobile and desktop) all succeed. Stop any running dev/preview server first, because on Windows it locks files in `node_modules`. Open the smoke screenshot (read the PNG) and confirm it shows the app shell, not an error or blank page.
+- [x] Create a feature branch (for example `feat/dough-calculator`). All further work happens on it and reaches `main` through one PR (Phases 6–7).
+- [x] Scaffold in a temp folder outside the repo with `npm create vite@latest <temp-folder> -- --template svelte-ts` (decline any "install and start now" prompt), then copy the files into the repo root. Never let the CLI empty the repo folder: it would delete `TASKS.md`.
+- [x] Run `npm install` and commit `package-lock.json` (CI uses `npm ci`).
+- [x] Remove the Vite demo content (counter, logos, demo CSS). Leave a minimal `App.svelte` with an `<h1>`.
+- [x] Set `base: '/dough-calculator/'` in `vite.config.ts` and `compilerOptions: { runes: true }` in `svelte.config.js`.
+- [x] Add Vitest, jsdom and `@testing-library/svelte` as dev dependencies, with the `test` block (`environment: 'jsdom'`) and `svelteTesting()` plugin described under Stack. npm scripts: `dev`, `build`, `preview`, `check` (keep the template's svelte-check + tsc script), `test` (`vitest run`).
+- [x] Smoke test `src/App.test.ts`: renders `App.svelte` and finds the `<h1>`. This proves component tests work before Phase 3.
+- [x] Add Playwright per "Testing and proof" (`playwright.config.ts`, `e2e/` folder, `npx playwright install chromium`), and make Vitest ignore `e2e/`. Smoke e2e `e2e/smoke.spec.ts`: the app shell loads at `/dough-calculator/` on both projects with no console errors, and it attaches a screenshot.
+- [x] Make sure `.gitignore` covers node_modules, dist, coverage, `test-results/` and `playwright-report/`. Replace the template `README.md` (what it is, live URL, how to run, test, verify and build).
+- [x] **Gate 0**: `npm ci`, `npm run check`, `npm test` (smoke test passes), `npm run build` and `npm run test:e2e` (smoke e2e passes on mobile and desktop) all succeed. Stop any running dev/preview server first, because on Windows it locks files in `node_modules`. Open the smoke screenshot (read the PNG) and confirm it shows the app shell, not an error or blank page.
 
 ### Phase 1 — Calculation engine (`src/lib/dough.ts`)
 - [ ] Types: `DoughType`, `DoughInputs` (with separate poolish and biga preferment settings), `DoughResult` (totals, preferment, final mix, notes, errors).
