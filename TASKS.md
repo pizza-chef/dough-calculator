@@ -187,27 +187,27 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 - [x] **Gate 0**: `npm ci`, `npm run check`, `npm test` (smoke test passes), `npm run build` and `npm run test:e2e` (smoke e2e passes on mobile and desktop) all succeed. Stop any running dev/preview server first, because on Windows it locks files in `node_modules`. Open the smoke screenshot (read the PNG) and confirm it shows the app shell, not an error or blank page.
 
 ### Phase 1 — Calculation engine (`src/lib/dough.ts`)
-- [ ] Types: `DoughType`, `DoughInputs` (with separate poolish and biga preferment settings), `DoughResult` (totals, preferment, final mix, notes, errors).
-- [ ] Default inputs and per-type preferment defaults as exported constants.
-- [ ] `parseNumber(text)`: accepts `,` or `.` as the decimal separator and surrounding spaces; returns `null` for empty or invalid text.
-- [ ] `validateInputs(inputs)` returns field-level errors (range, empty, NaN, whole-number balls) and skips fields hidden for the current type.
-- [ ] `calculateDough(inputs)` for direct dough.
-- [ ] Preferment calculation for poolish and biga, including the white-flour-first rule with the whole-wheat shortfall note.
-- [ ] Preferment water check (with the near-zero tolerance) and the max-preferment-% message.
-- [ ] `formatGrams(n, locale)` display rounding helper.
-- [ ] Unit tests (`src/lib/dough.test.ts`):
-  - [ ] Worked examples 1, 2 and 3 above (to 0.01 g).
-  - [ ] Ingredient sum always equals the target dough weight (direct, poolish and biga, with and without extras, WW and residue).
-  - [ ] Preferment + final mix equals the totals for every ingredient, and no quantity is negative.
-  - [ ] The default inputs pass validation for direct, poolish and biga.
-  - [ ] Biga 100% at 60% hydration works; poolish 100% at 65% hydration gives the max-% error with 65%; biga 100% at 50% hydration gives 90.9%.
-  - [ ] Final-mix water exactly 0 is valid: poolish % = hydration % across a range (for example 50–100% in 0.5 steps, several batch sizes) never gives the error and gives final water exactly 0.
-  - [ ] Whole wheat split: 20% WW with 30% poolish puts all the WW in the final mix; 100% biga with 20% WW takes WW into the preferment and adds the note (example 3).
-  - [ ] Residue: 5% residue makes the total 5% bigger.
-  - [ ] Validation: empty, NaN, negative, out-of-range and fractional ball counts are each rejected without throwing; an invalid hidden field does not block the results.
-  - [ ] `parseNumber`: `"2,8"` and `" 2.8 "` → 2.8, `"65"` → 65, `""`, `"abc"` and `"1.2.3"` → `null`.
-  - [ ] `formatGrams` with `'en'`: 9.994 → `9.99`, 9.999 → `10.0`, 10 → `10.0`, 99.94 → `99.9`, 99.96 → `100`, 100 → `100`; and `formatGrams(16.68, 'nl')` → `16,7`.
-- [ ] **Gate 1**: `npm test` all green, `npm run check` clean. Do not start Phase 2 until both pass.
+- [x] Types: `DoughType`, `DoughInputs` (with separate poolish and biga preferment settings), `DoughResult` (totals, preferment, final mix, notes, errors).
+- [x] Default inputs and per-type preferment defaults as exported constants.
+- [x] `parseNumber(text)`: accepts `,` or `.` as the decimal separator and surrounding spaces; returns `null` for empty or invalid text.
+- [x] `validateInputs(inputs)` returns field-level errors (range, empty, NaN, whole-number balls) and skips fields hidden for the current type.
+- [x] `calculateDough(inputs)` for direct dough.
+- [x] Preferment calculation for poolish and biga, including the white-flour-first rule with the whole-wheat shortfall note.
+- [x] Preferment water check (with the near-zero tolerance) and the max-preferment-% message.
+- [x] `formatGrams(n, locale)` display rounding helper.
+- [x] Unit tests (`src/lib/dough.test.ts`):
+  - [x] Worked examples 1, 2 and 3 above (to 0.01 g).
+  - [x] Ingredient sum always equals the target dough weight (direct, poolish and biga, with and without extras, WW and residue).
+  - [x] Preferment + final mix equals the totals for every ingredient, and no quantity is negative.
+  - [x] The default inputs pass validation for direct, poolish and biga.
+  - [x] Biga 100% at 60% hydration works; poolish 100% at 65% hydration gives the max-% error with 65%; biga 100% at 50% hydration gives 90.9%.
+  - [x] Final-mix water exactly 0 is valid: poolish % = hydration % across a range (for example 50–100% in 0.5 steps, several batch sizes) never gives the error and gives final water exactly 0.
+  - [x] Whole wheat split: 20% WW with 30% poolish puts all the WW in the final mix; 100% biga with 20% WW takes WW into the preferment and adds the note (example 3).
+  - [x] Residue: 5% residue makes the total 5% bigger.
+  - [x] Validation: empty, NaN, negative, out-of-range and fractional ball counts are each rejected without throwing; an invalid hidden field does not block the results.
+  - [x] `parseNumber`: `"2,8"` and `" 2.8 "` → 2.8, `"65"` → 65, `""`, `"abc"` and `"1.2.3"` → `null`.
+  - [x] `formatGrams` with `'en'`: 9.994 → `9.99`, 9.999 → `10.0`, 10 → `10.0`, 99.94 → `99.9`, 99.96 → `100`, 100 → `100`; and `formatGrams(16.68, 'nl')` → `16,7`.
+- [x] **Gate 1**: `npm test` all green, `npm run check` clean. Do not start Phase 2 until both pass.
 
 ### Phase 2 — State and persistence (`src/lib/storage.ts`, `src/lib/state.svelte.ts`)
 - [ ] `storage.ts` (plain TypeScript, no runes): safe `load` / `save` with a versioned key, the schema check from the Storage spec, and a detected "storage unavailable" mode.
