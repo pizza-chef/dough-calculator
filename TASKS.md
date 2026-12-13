@@ -223,34 +223,34 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 - [x] **Gate 2**: `npm test` all green, `npm run check` clean.
 
 ### Phase 3 — UI components (`src/components/`)
-- [ ] `NumberField.svelte`: label, unit suffix, − / + steppers, `type="text"` + `inputmode`, min / max / step, raw-text editing with `parseNumber`, inline error with `aria-describedby`, 44 px targets, 16 px+ font (see Mobile spec).
-- [ ] `SegmentedControl.svelte` for dough type (keyboard and screen-reader accessible, radio-group semantics).
-- [ ] Input sections: **Batch** (balls, ball weight, residue), **Formula** (hydration, whole wheat, salt, yeast or final-mix yeast, oil, sugar/honey, malt; the extras can sit in a collapsible "More ingredients" section), **Preferment** (shown only for poolish/biga: preferment %, preferment yeast %, read-only hydration 100% / 55%).
-- [ ] Results: Totals, Preferment and Final mix cards per the Output spec; zero rows hidden; notes and errors shown clearly; "—" when inputs are invalid.
-- [ ] Sticky summary bar (see Mobile spec).
-- [ ] Saved doughs panel: save (in-page name field, default name from the summary), list with load / overwrite / rename / delete (in-page confirm), save and overwrite disabled while inputs are invalid, empty state, and the storage-unavailable notice.
-- [ ] "Reset to defaults" button (in-page confirmation; resets the current inputs only, saved doughs are kept).
-- [ ] Global styles: CSS variables, light and dark themes, readable large result numbers, safe-area padding; viewport meta per the Mobile spec.
-- [ ] Component tests (`src/components/*.test.ts` and `src/App.test.ts`, `@testing-library/svelte`; jsdom reports `en-US`, so expect `.` decimals):
-  - [ ] NumberField: steppers change, clamp and round the value; typing `2,8` gives 2.8; an out-of-range value shows the error linked by `aria-describedby`.
-  - [ ] Switching the dough type shows and hides the Preferment section and cards.
-  - [ ] Entering the inputs of worked examples 1 and 2 shows their displayed values.
-  - [ ] Poolish 100% at 65% hydration shows the max-% error, and the results show "—".
-  - [ ] A saved dough is still listed after unmounting and rendering the app again.
-- [ ] Playwright e2e specs in `e2e/` covering FR-01 to FR-21 in the real built app, each attaching screenshots per "Testing and proof". At minimum:
-  - [ ] FR-01, FR-08, FR-09, FR-11: enter worked examples 1, 2 and 3 and assert the displayed values in the Totals, Preferment and Final mix cards; screenshot each.
-  - [ ] FR-02, FR-03, FR-04, FR-05, FR-06, FR-07: change each input and assert the affected result rows change as expected (extras rows appear only when not 0); screenshot each.
-  - [ ] FR-10: example 3 shows the whole-wheat shortfall note. FR-12: an out-of-range value shows the inline error and "—"; poolish 100% at 65% shows the max-% error.
-  - [ ] FR-13 flow: Poolish → Biga → Poolish and Poolish → Direct → Biga keep each type's values (screenshot sequence + video).
-  - [ ] FR-14 and FR-15 flows: autosave survives a reload; save, rename, overwrite, load, delete with confirm, list order after loading, and persistence across a reload (screenshot sequence + video).
-  - [ ] FR-16: seed corrupt localStorage before load (`page.addInitScript`) and the app still works; make storage throw and the "saving is off" notice shows.
-  - [ ] FR-17: reset with confirmation restores defaults and keeps saved doughs (sequence + video).
-  - [ ] FR-18: at 320 × 568 and 375 × 812, `scrollWidth <= innerWidth`, every button and input is at least 44 × 44 px (measure bounding boxes), input font size ≥ 16 px, and scrolling to each control shows it is not covered by the sticky bar (`elementFromPoint` at its centre is the control); screenshot the top, middle and bottom of the page.
-  - [ ] FR-19: type `2,8` into salt and see 2.8 used; tap the steppers past the max and see it clamp (sequence + video).
-  - [ ] FR-20: light and dark screenshots of the same state. FR-21: tab to the dough-type control and change it with the arrow keys; check the label and `aria-describedby` wiring.
-- [ ] **Gate 3**:
-  - [ ] `npm test`, `npm run check`, `npm run build` and `npm run test:e2e` (both projects) all pass, with no console errors or warnings during the e2e runs (fail the test on any `console.error` or `pageerror`).
-  - [ ] Open every screenshot from this phase (read the PNGs) and confirm each one shows what its FR claims: correct numbers, readable layout, nothing cut off or overlapping. Fix anything that looks wrong even if the test passed.
+- [x] `NumberField.svelte`: label, unit suffix, − / + steppers, `type="text"` + `inputmode`, min / max / step, raw-text editing with `parseNumber`, inline error with `aria-describedby`, 44 px targets, 16 px+ font (see Mobile spec).
+- [x] `SegmentedControl.svelte` for dough type (keyboard and screen-reader accessible, radio-group semantics).
+- [x] Input sections: **Batch** (balls, ball weight, residue), **Formula** (hydration, whole wheat, salt, yeast or final-mix yeast, oil, sugar/honey, malt; the extras can sit in a collapsible "More ingredients" section), **Preferment** (shown only for poolish/biga: preferment %, preferment yeast %, read-only hydration 100% / 55%).
+- [x] Results: Totals, Preferment and Final mix cards per the Output spec; zero rows hidden; notes and errors shown clearly; "—" when inputs are invalid.
+- [x] Sticky summary bar (see Mobile spec).
+- [x] Saved doughs panel: save (in-page name field, default name from the summary), list with load / overwrite / rename / delete (in-page confirm), save and overwrite disabled while inputs are invalid, empty state, and the storage-unavailable notice.
+- [x] "Reset to defaults" button (in-page confirmation; resets the current inputs only, saved doughs are kept).
+- [x] Global styles: CSS variables, light and dark themes, readable large result numbers, safe-area padding; viewport meta per the Mobile spec.
+- [x] Component tests (`src/components/*.test.ts` and `src/App.test.ts`, `@testing-library/svelte`; jsdom reports `en-US`, so expect `.` decimals):
+  - [x] NumberField: steppers change, clamp and round the value; typing `2,8` gives 2.8; an out-of-range value shows the error linked by `aria-describedby`.
+  - [x] Switching the dough type shows and hides the Preferment section and cards.
+  - [x] Entering the inputs of worked examples 1 and 2 shows their displayed values.
+  - [x] Poolish 100% at 65% hydration shows the max-% error, and the results show "—".
+  - [x] A saved dough is still listed after unmounting and rendering the app again.
+- [x] Playwright e2e specs in `e2e/` covering FR-01 to FR-21 in the real built app, each attaching screenshots per "Testing and proof". At minimum:
+  - [x] FR-01, FR-08, FR-09, FR-11: enter worked examples 1, 2 and 3 and assert the displayed values in the Totals, Preferment and Final mix cards; screenshot each.
+  - [x] FR-02, FR-03, FR-04, FR-05, FR-06, FR-07: change each input and assert the affected result rows change as expected (extras rows appear only when not 0); screenshot each.
+  - [x] FR-10: example 3 shows the whole-wheat shortfall note. FR-12: an out-of-range value shows the inline error and "—"; poolish 100% at 65% shows the max-% error.
+  - [x] FR-13 flow: Poolish → Biga → Poolish and Poolish → Direct → Biga keep each type's values (screenshot sequence + video).
+  - [x] FR-14 and FR-15 flows: autosave survives a reload; save, rename, overwrite, load, delete with confirm, list order after loading, and persistence across a reload (screenshot sequence + video).
+  - [x] FR-16: seed corrupt localStorage before load (`page.addInitScript`) and the app still works; make storage throw and the "saving is off" notice shows.
+  - [x] FR-17: reset with confirmation restores defaults and keeps saved doughs (sequence + video).
+  - [x] FR-18: at 320 × 568 and 375 × 812, `scrollWidth <= innerWidth`, every button and input is at least 44 × 44 px (measure bounding boxes), input font size ≥ 16 px, and scrolling to each control shows it is not covered by the sticky bar (`elementFromPoint` at its centre is the control); screenshot the top, middle and bottom of the page.
+  - [x] FR-19: type `2,8` into salt and see 2.8 used; tap the steppers past the max and see it clamp (sequence + video).
+  - [x] FR-20: light and dark screenshots of the same state. FR-21: tab to the dough-type control and change it with the arrow keys; check the label and `aria-describedby` wiring.
+- [x] **Gate 3**:
+  - [x] `npm test`, `npm run check`, `npm run build` and `npm run test:e2e` (both projects) all pass, with no console errors or warnings during the e2e runs (fail the test on any `console.error` or `pageerror`).
+  - [x] Open every screenshot from this phase (read the PNGs) and confirm each one shows what its FR claims: correct numbers, readable layout, nothing cut off or overlapping. Fix anything that looks wrong even if the test passed.
 
 ### Phase 4 — Add to Home Screen
 - [ ] `public/manifest.webmanifest` (name, short name, icons 192 and 512, `start_url` and `scope` = `/dough-calculator/`, display `standalone`, theme and background colours). Vite does not rewrite paths inside the manifest, so icon paths must be relative to it or start with `/dough-calculator/`.

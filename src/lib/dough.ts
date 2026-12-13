@@ -184,6 +184,36 @@ export function parseNumber(text: string): number | null {
 }
 
 // ---------------------------------------------------------------------------
+// Stepper buttons
+
+function decimalPlaces(n: number): number {
+  const text = String(n)
+  const dot = text.indexOf('.')
+  return dot === -1 ? 0 : text.length - dot - 1
+}
+
+/**
+ * The value after pressing − (direction -1) or + (direction 1): moves to the
+ * previous / next multiple of `step`, clamps to [min, max] and rounds away
+ * floating-point noise (never 0.30000000000000004). An empty or out-of-range
+ * value jumps into the range.
+ */
+export function stepValue(
+  current: number | null,
+  direction: 1 | -1,
+  spec: Pick<FieldSpec, 'min' | 'max' | 'step'>,
+): number {
+  const { min, max, step } = spec
+  const decimals = Math.max(decimalPlaces(step), decimalPlaces(min), decimalPlaces(max))
+  if (current === null || !Number.isFinite(current) || current < min) return min
+  if (current > max) return max
+  const units = current / step
+  const n = direction > 0 ? Math.floor(units + 1e-9) + 1 : Math.ceil(units - 1e-9) - 1
+  const next = Number((n * step).toFixed(decimals))
+  return Math.min(max, Math.max(min, next))
+}
+
+// ---------------------------------------------------------------------------
 // Validation
 
 export type FieldError =

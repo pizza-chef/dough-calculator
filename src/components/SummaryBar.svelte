@@ -1,0 +1,106 @@
+<script lang="ts">
+  import { formatGrams, type DoughResult } from '../lib/dough'
+
+  interface Props {
+    result: DoughResult
+    locale?: string
+  }
+
+  let { result, locale }: Props = $props()
+
+  const items = $derived([
+    { key: 'flour', label: 'Flour', grams: result.totals?.flour ?? null },
+    { key: 'water', label: 'Water', grams: result.totals?.water ?? null },
+    { key: 'salt', label: 'Salt', grams: result.totals?.salt ?? null },
+    { key: 'yeast', label: 'Yeast', grams: result.totals?.yeast ?? null },
+  ])
+</script>
+
+<!-- Sticks to the bottom of the screen while the inputs scroll, then settles
+     in place just above the results (it is in the normal flow, so it never
+     covers the results, the saved doughs or the last control). -->
+<nav class="summary-bar" aria-label="Key totals" data-testid="summary-bar">
+  <a href="#results" class="bar-link">
+    <dl class="items">
+      {#each items as item (item.key)}
+        <div class="item" data-item={item.key}>
+          <dt>{item.label}</dt>
+          <dd>{item.grams === null ? '—' : `${formatGrams(item.grams, locale)} g`}</dd>
+        </div>
+      {/each}
+    </dl>
+    <span class="go"><span class="sr-only">Show full results</span><span aria-hidden="true">↓</span></span>
+  </a>
+</nav>
+
+<style>
+  .summary-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin: 0 calc(-1 * var(--page-pad-x));
+    padding: 0 var(--page-pad-x) env(safe-area-inset-bottom, 0px);
+    background: var(--bar-bg);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.12);
+  }
+
+  .bar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--bar-h);
+    color: var(--text);
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+
+  .items {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+    margin: 0;
+  }
+
+  .item {
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .bar-link:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+</style>

@@ -1,8 +1,165 @@
+/* Global styles: theme variables (light + dark), base elements, buttons and cards. */
+
 :root {
   color-scheme: light dark;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  --bg: #f7f2ec;
+  --surface: #ffffff;
+  --surface-2: #f1e9e0;
+  --bar-bg: #fffdfb;
+  --text: #1f1a17;
+  --muted: #5d544e;
+  --border: #ddd2c8;
+  --border-strong: #8a7d73;
+  --accent: #a83a17;
+  --accent-text: #ffffff;
+  --accent-soft: #f8e1d6;
+  --error: #b3261e;
+  --error-soft: #fbe9e7;
+  --note-bg: #fff3d1;
+  --note-border: #b07d00;
+  --note-text: #4a3700;
+  --focus: #1a5fb4;
+
+  --radius: 0.875rem;
+  --radius-sm: 0.5rem;
+  --bar-h: 3.75rem;
+  --page-pad-x: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141110;
+    --surface: #1f1a18;
+    --surface-2: #2b2421;
+    --bar-bg: #241e1b;
+    --text: #f4eee9;
+    --muted: #bdb2aa;
+    --border: #3d3430;
+    --border-strong: #8f837b;
+    --accent: #ff9566;
+    --accent-text: #1a0d07;
+    --accent-soft: #3d2a22;
+    --error: #ff8f84;
+    --error-soft: #3a1f1c;
+    --note-bg: #332a12;
+    --note-border: #e0b44a;
+    --note-text: #f7e2ad;
+    --focus: #8ab4f8;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Keep focused / scrolled-to controls clear of the sticky summary bar. */
+  scroll-padding-top: 1rem;
+  scroll-padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px) + 1rem);
 }
 
 body {
   margin: 0;
+  min-width: 320px;
+}
+
+h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+button.danger {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--surface);
+}
+
+/* Hover styles only where a pointer can really hover, so a tap on a phone
+   does not leave the button looking highlighted. */
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+
+  button.primary:hover:not(:disabled) {
+    background: var(--accent);
+    filter: brightness(1.08);
+  }
+
+  button.danger:hover:not(:disabled) {
+    background: var(--error);
+    filter: brightness(1.08);
+  }
+}
+
+button.danger-outline {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.card {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

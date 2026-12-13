@@ -9,6 +9,7 @@ import {
   formatGrams,
   maxPrefermentPct,
   parseNumber,
+  stepValue,
   validateInputs,
   visibleFields,
   type DoughInputs,
@@ -399,6 +400,39 @@ describe('parseNumber', () => {
     expect(parseNumber('1,2,3')).toBeNull()
     expect(parseNumber('12a')).toBeNull()
     expect(parseNumber('1e3')).toBeNull()
+  })
+})
+
+describe('stepValue', () => {
+  test('FR-19 steppers move by the step and round away floating-point noise', () => {
+    const yeast = FIELD_SPECS.yeastPct
+    expect(stepValue(0.25, 1, yeast)).toBe(0.3)
+    expect(stepValue(0.2, 1, yeast)).toBe(0.25)
+    expect(stepValue(0.3, -1, yeast)).toBe(0.25)
+    expect(stepValue(2.8, 1, FIELD_SPECS.saltPct)).toBe(2.9)
+    expect(stepValue(2.8, -1, FIELD_SPECS.saltPct)).toBe(2.7)
+    expect(stepValue(65, 1, FIELD_SPECS.hydrationPct)).toBe(66)
+    // Off-grid values move to the next multiple of the step.
+    expect(stepValue(2.83, 1, FIELD_SPECS.saltPct)).toBe(2.9)
+    expect(stepValue(2.83, -1, FIELD_SPECS.saltPct)).toBe(2.8)
+    let v = 0
+    for (let i = 0; i < 60; i++) {
+      v = stepValue(v, 1, yeast)
+      expect(String(v).length, String(v)).toBeLessThanOrEqual(4)
+    }
+    expect(v).toBe(3)
+  })
+
+  test('FR-19 steppers clamp to the range and bring empty or out-of-range values into it', () => {
+    expect(stepValue(5, 1, FIELD_SPECS.saltPct)).toBe(5)
+    expect(stepValue(4.95, 1, FIELD_SPECS.saltPct)).toBe(5)
+    expect(stepValue(0, -1, FIELD_SPECS.saltPct)).toBe(0)
+    expect(stepValue(1, -1, FIELD_SPECS.prefermentPct)).toBe(1)
+    expect(stepValue(1, 1, FIELD_SPECS.prefermentPct)).toBe(5)
+    expect(stepValue(100, 1, FIELD_SPECS.balls)).toBe(100)
+    expect(stepValue(150, -1, FIELD_SPECS.hydrationPct)).toBe(100)
+    expect(stepValue(20, 1, FIELD_SPECS.hydrationPct)).toBe(50)
+    expect(stepValue(null, 1, FIELD_SPECS.ballWeight)).toBe(50)
   })
 })
 
