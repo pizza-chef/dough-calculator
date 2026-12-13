@@ -274,7 +274,7 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 
 ### Phase 7 — Independent review and merge
 The build agent (who wrote the code and opened the PR) **must not review its own PR**. Review is done by a separate review agent that wrote none of the code.
-- [ ] Build agent: PR description lists every FR with its status and links `docs/VERIFICATION.md` (embed a few key screenshots from `docs/verification/` using `raw.githubusercontent.com` links to the branch) and `TASKS.md`. Mark the PR ready for review, then **stop and hand back** for review.
+- [x] Build agent: PR description lists every FR with its status and links `docs/VERIFICATION.md` (embed a few key screenshots from `docs/verification/` using `raw.githubusercontent.com` links to the branch) and `TASKS.md`. Mark the PR ready for review, then **stop and hand back** for review.
 - [ ] Review agent: reviews the full diff against `TASKS.md` (correctness of the dough math, Svelte 5 runes usage, mobile UX, accessibility, tests that actually assert what their FR claims, no gaps hidden in the report). It checks out the branch, runs `npm ci` and `npm run verify` itself, opens the screenshots, and posts its findings on the PR as a `gh pr review --comment` review plus inline comments (no approval possible, see GitHub notes).
 - [ ] Build agent: fixes every finding or answers it on the PR, pushes, re-runs `npm run verify` and commits the regenerated report.
 - [ ] Review agent: re-checks the fixes and posts a final PR comment saying the PR is OK to merge (or lists what is still open; repeat the last two steps until it is clear).
