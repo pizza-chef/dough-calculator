@@ -283,10 +283,11 @@ The build agent (who wrote the code and opened the PR) **must not review its own
 
 ### Phase 8 — Follow-up: review nits and live-site proof
 Same rules as before: a test gate, FR-tagged tests with screenshots, and an independent review by an agent that wrote none of the code.
-- [ ] **R12**: the sticky summary bar shows its values at full size (1rem, "g" unit at least 0.75rem) whenever they fit. It shrinks only when a displayed total has 5 or more characters before the unit (for example `10577`), or when a value would otherwise overflow. Tests (FR-18):
+- [x] **R12**: the sticky summary bar shows its values at full size (1rem, "g" unit at least 0.75rem) whenever they fit. It shrinks only when a displayed total has 5 or more characters before the unit (for example `10577`), or when a value would otherwise overflow. Tests (FR-18):
   - with the default inputs at 320 × 568 and 375 × 812, every summary value has a computed font size of at least 16 px;
   - the existing 320 px huge-totals test still passes with nothing clipped;
   - screenshots of both cases.
+  - *(Done: the bar is compact only for totals of 5+ characters or a measured overflow; 3 component tests and 8 new e2e runs, which all fail with the old clamp.)*
 - [ ] **R13**: the state methods for load, overwrite and rename return `false` when the saved dough no longer exists (for example, deleted in another tab while this tab missed the storage event). The panel then announces "That dough was removed in another tab." instead of "Loaded / Updated / Renamed …", and refreshes the list. Tests:
   - unit tests for the `false` returns;
   - a component test for the message;
