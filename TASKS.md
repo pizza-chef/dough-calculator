@@ -318,12 +318,13 @@ Same rules as before: a test gate, FR-tagged tests with screenshots, and an inde
 
   Every deploy then proves FR-23 for the commit it deployed.
   *(Done: the `deploy` job passes `page_url` on as a job output; 3 FR-23 tests check the workflow file. It first runs after the merge, see Gate 8b.)*
-- [ ] **Gate 8**:
+- [x] **Gate 8**:
   - `npm ci`, `npm run check`, `npm test`, `npm run build` and `npm run verify:all` all pass. Every FR, FR-23 included, shows ✅.
   - Negative checks, each undone afterwards:
     - `LIVE_URL` pointing at a missing path makes FR-23 ❌ and exits 1;
     - a wrong `EXPECTED_SHA` fails the build-stamp test.
   - Open the new screenshots and check them.
   - Commit the regenerated `docs/VERIFICATION.md` and `docs/verification/`. The live checks run against the currently deployed `main`; that is expected.
+  - *(Done at f3ce278: `npm ci`, check, test (124) and build pass. `npm run verify:all` exits 0 with 23 of 23 ✅: unit 89, component 35, e2e 92 and live 14, 7 per project; 226 proof files, 12.2 MB. The live site has no `build-sha` yet, as expected. Negative checks: `LIVE_URL` on a missing path gives FR-23 ❌ and exit 1 (12 of 14 live tests fail; the existing-site check still passes). A wrong `EXPECTED_SHA` fails the build-sha test on both projects, FR-23 ❌, exit 1. Both used only environment variables, and the report was regenerated clean.)*
 - [ ] PR into `main` from `fix/review-nits-live-proof`, CI green. Then the independent review agent reviews it, the build agent fixes anything found, and the reviewer re-checks and posts "OK to merge". Then merge.
 - [ ] **Gate 8b**: after the merge, the deploy workflow on `main` passes all three jobs. The `smoke` job's live checks pass with the build SHA equal to the merge commit.
