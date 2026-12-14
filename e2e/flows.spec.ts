@@ -2,7 +2,7 @@
 // with PROOF=1 every test also records a video for the verification report.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { card, chooseType, field, openApp, row, saveDough, savedNames, setField } from './helpers.ts'
+import { card, chooseType, field, formulaCard, openApp, row, saveDough, savedNames, setField } from './helpers.ts'
 
 test.beforeEach(async ({ page }) => {
   await openApp(page)
@@ -113,35 +113,57 @@ test('FR-15 saved doughs: save, rename, overwrite, load, delete with confirmatio
   await page.getByRole('button', { name: 'Save name' }).click()
   await expect.poll(() => savedNames(page)).toEqual(['Biga night', 'Neapolitan'])
 
-  // 4. Overwrite "Biga night" with the current inputs (hydration now 66%).
+  // 4. Overwrite "Biga night" with the current inputs (hydration now 66%, 3% oil).
   await setField(page, 'Hydration', '66')
+  await setField(page, 'Oil', '3')
   await page.getByRole('button', { name: 'Overwrite Biga night' }).click()
   await expect(panel.getByText('Biga 50% · 66% · 4 × 250 g')).toBeVisible()
   await proof('FR-15-step-4-overwritten-with-66-percent', panel)
 
-  // 5. Load "Neapolitan": the form shows its values and it moves to the top.
+  // 5. Change the form (Poolish 70%, no oil, "More ingredients" closed), then load
+  //    "Biga night": every field comes back exactly as saved, not the defaults.
+  await chooseType(page, 'Poolish')
+  await setField(page, 'Hydration', '70')
+  await setField(page, 'Oil', '0')
+  await page.getByText('More ingredients').click()
+  await expect(field(page, 'Oil')).toBeHidden()
+  await page.getByRole('button', { name: 'Load Biga night' }).click()
+  await expect(page.getByRole('radio', { name: 'Biga' })).toBeChecked()
+  await expect(field(page, 'Hydration')).toHaveValue('66')
+  await expect(field(page, 'Preferment flour')).toHaveValue('50')
+  await expect(field(page, 'Preferment yeast (IDY)')).toHaveValue('0.4')
+  await expect(field(page, 'Final-mix yeast (IDY)')).toHaveValue('0')
+  // The saved oil is shown in its field, not only in the results.
+  await expect(field(page, 'Oil')).toBeVisible()
+  await expect(field(page, 'Oil')).toHaveValue('3')
+  await expect(row(page, 'totals-card', 'oil')).toHaveText('17.4 g')
+  await expect(row(page, 'preferment-card', 'flour')).toHaveText('291 g')
+  await proof('FR-15-step-5-loaded-biga-night-formula', formulaCard(page))
+  await proof('FR-15-step-5-loaded-biga-night-biga-fields', page.getByTestId('preferment-inputs'))
+
+  // 6. Load "Neapolitan": the form shows its values and it moves to the top.
   await page.getByRole('button', { name: 'Load Neapolitan' }).click()
   await expect(page.getByRole('radio', { name: 'Direct' })).toBeChecked()
   await expect(field(page, 'Hydration')).toHaveValue('65')
   await expect.poll(() => savedNames(page)).toEqual(['Neapolitan', 'Biga night'])
   await expect(row(page, 'totals-card', 'flour')).toHaveText('595 g')
-  await proof('FR-15-step-5-loaded-neapolitan-moves-to-top', panel)
+  await proof('FR-15-step-6-loaded-neapolitan-moves-to-top', panel)
 
-  // 6. Delete with an in-page confirmation (cancel first, then confirm).
+  // 7. Delete with an in-page confirmation (cancel first, then confirm).
   await page.getByRole('button', { name: 'Delete Biga night' }).click()
   await expect(panel.getByText('Delete “Biga night”? This cannot be undone.')).toBeVisible()
-  await proof('FR-15-step-6-delete-confirmation', panel)
+  await proof('FR-15-step-7-delete-confirmation', panel)
   await panel.getByRole('button', { name: 'Cancel' }).click()
   await expect.poll(() => savedNames(page)).toEqual(['Neapolitan', 'Biga night'])
   await page.getByRole('button', { name: 'Delete Biga night' }).click()
   await panel.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect.poll(() => savedNames(page)).toEqual(['Neapolitan'])
 
-  // 7. Saved doughs persist across a reload.
+  // 8. Saved doughs persist across a reload.
   await page.reload()
   await expect.poll(() => savedNames(page)).toEqual(['Neapolitan'])
   await expect(panel.getByText('Direct · 65% · 4 × 250 g')).toBeVisible()
-  await proof('FR-15-step-7-after-reload', panel)
+  await proof('FR-15-step-8-after-reload', panel)
 })
 
 test('FR-15 save and overwrite are disabled while the inputs are invalid', async ({ page, proof }) => {
