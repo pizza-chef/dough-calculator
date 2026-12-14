@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
-    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
+    exclude: ['e2e/**', 'e2e-live/**', 'node_modules/**', 'dist/**'],
     // The JSON results feed scripts/verification-report.mjs (npm run verify).
     reporters: ['default', 'json'],
     outputFile: { json: 'test-results/vitest.json' },

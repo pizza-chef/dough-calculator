@@ -294,7 +294,7 @@ Same rules as before: a test gate, FR-tagged tests with screenshots, and an inde
   - an FR-15 e2e test with two tabs (delete in tab B, block the storage event in tab A, then load there), with a screenshot.
   - *(Done: focus moves to the next dough's same button; a repeated message is cleared first so it is announced again. 2 unit tests, 1 component test and the e2e test with 4 screenshots per project.)*
 - [x] **Build stamp**: the build writes the commit SHA into `index.html` as `<meta name="build-sha" content="…">`, from `GITHUB_SHA` in CI and `git rev-parse HEAD` locally (`dev` if neither is available). It must not change the app's behaviour or the existing tests. *(Done: `scripts/build-sha.ts` (Vite plugin), 4 unit tests and an FR-23 e2e test on the served `index.html` with a screenshot; all existing tests unchanged and passing.)*
-- [ ] **FR-23 live checks**: `playwright.live.config.ts` and `e2e-live/live.spec.ts`, run with `npm run verify:live`.
+- [x] **FR-23 live checks**: `playwright.live.config.ts` and `e2e-live/live.spec.ts`, run with `npm run verify:live`.
   - `baseURL` comes from `LIVE_URL` (default `https://pizza-chef.github.io/dough-calculator/`). There is no `webServer`. It uses the same `mobile` and `desktop` projects, `retries: 2` (for Pages CDN delays), and a JSON reporter writing `test-results/live-results.json`.
   - Tests, each tagged FR-23 and attaching screenshots:
     - the page loads with no console errors;
@@ -305,6 +305,7 @@ Same rules as before: a test gate, FR-tagged tests with screenshots, and an inde
     - `https://pizza-chef.github.io/dcainpruis.github.io/` returns 200;
     - when `EXPECTED_SHA` is set, the live `build-sha` meta equals it.
   - Vitest and the normal `npm run test:e2e` must not pick up `e2e-live/`.
+  - *(Done: 7 tests per project against the live `main`, all passing (14/14), plus the SHA test when `EXPECTED_SHA` is set: 16/16 against a local preview with the right SHA; a wrong SHA fails. The projects moved to `playwright.projects.ts`, shared by both configs. 3 config unit tests. The existing-site screenshot shows the response, not that site's content.)*
 - [ ] **Report**: `scripts/verification-report.mjs` also reads `test-results/live-results.json` when it exists.
   - FR-23 is ✅ only when its live tests all pass, with screenshots from both projects; the report shows the live URL, the run time and the live build SHA.
   - Without live results it stays ⏳ and `npm run verify` still exits 0. With failing live results it shows ❌ and exits 1.

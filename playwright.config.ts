@@ -1,4 +1,5 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig } from '@playwright/test'
+import { projects } from './playwright.projects.ts'
 
 // PROOF=1 (set by `npm run verify`) records a video of every test for the
 // verification report; normal runs keep videos only for failures.
@@ -24,29 +25,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: proof ? 'on' : 'retain-on-failure',
   },
-  // metadata is copied into the JSON report, where the verification report reads it.
-  projects: [
-    {
-      name: 'mobile',
-      metadata: { viewport: '375 × 812', deviceScaleFactor: 2 },
-      use: {
-        browserName: 'chromium',
-        viewport: { width: 375, height: 812 },
-        isMobile: true,
-        hasTouch: true,
-        deviceScaleFactor: 2,
-      },
-    },
-    {
-      name: 'desktop',
-      metadata: { viewport: '1280 × 800', deviceScaleFactor: 1 },
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 800 },
-        deviceScaleFactor: 1,
-      },
-    },
-  ],
+  projects,
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173/dough-calculator/',
