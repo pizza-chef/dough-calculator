@@ -112,4 +112,21 @@ describe('NumberField', () => {
     await fireEvent.blur(input)
     expect(input.value).toBe('3.1')
   })
+
+  test('FR-19 leaving a field rounds the value to what is shown (3 decimals), so the shown value is the one used', async () => {
+    const { input } = setup({ initial: 0.25 })
+    await fireEvent.input(input, { target: { value: '0.3333' } })
+    expect(valueOf()).toBe('0.3333') // while typing the exact text is used
+    await fireEvent.blur(input)
+    expect(input.value).toBe('0.333')
+    expect(valueOf()).toBe('0.333')
+    await fireEvent.input(input, { target: { value: '2,34567' } })
+    await fireEvent.blur(input)
+    expect(input.value).toBe('2.346')
+    expect(valueOf()).toBe('2.346')
+    // A value that already fits is left alone.
+    await fireEvent.input(input, { target: { value: '1.5' } })
+    await fireEvent.blur(input)
+    expect(valueOf()).toBe('1.5')
+  })
 })

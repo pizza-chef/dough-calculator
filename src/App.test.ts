@@ -143,6 +143,15 @@ describe('App', () => {
     expect(row('totals-card', 'oil')).toBeNull()
   })
 
+  test('FR-14 FR-19 a value typed with more than 3 decimals is saved as shown after leaving the field', async () => {
+    const { storage, appState } = renderApp()
+    await setField(/^Yeast \(IDY\)/, '0.3333')
+    await tick()
+    expect(input(/^Yeast \(IDY\)/).value).toBe('0.333')
+    expect(appState.inputs.yeastPct).toBe(0.333)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).current.yeastPct).toBe(0.333)
+  })
+
   test('FR-14 the inputs are autosaved to localStorage on every change', async () => {
     const { storage } = renderApp()
     await setField(/^Hydration/, '71')

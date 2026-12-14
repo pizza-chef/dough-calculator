@@ -61,7 +61,12 @@
 
   function handleBlur() {
     const parsed = parseNumber(text)
-    if (parsed !== null) text = format(parsed)
+    if (parsed === null) return
+    // Leaving the field shows at most 3 decimals; use that shown value too,
+    // so what you see is what is calculated and saved (0.3333 → 0.333).
+    const shown = parseNumber(formatNumber(parsed, 'en')) ?? parsed
+    text = format(shown)
+    if (shown !== parsed) onchange(shown)
   }
 
   function stepBy(direction: 1 | -1) {
