@@ -288,10 +288,11 @@ Same rules as before: a test gate, FR-tagged tests with screenshots, and an inde
   - the existing 320 px huge-totals test still passes with nothing clipped;
   - screenshots of both cases.
   - *(Done: the bar is compact only for totals of 5+ characters or a measured overflow; 3 component tests and 8 new e2e runs, which all fail with the old clamp.)*
-- [ ] **R13**: the state methods for load, overwrite and rename return `false` when the saved dough no longer exists (for example, deleted in another tab while this tab missed the storage event). The panel then announces "That dough was removed in another tab." instead of "Loaded / Updated / Renamed …", and refreshes the list. Tests:
+- [x] **R13**: the state methods for load, overwrite and rename return `false` when the saved dough no longer exists (for example, deleted in another tab while this tab missed the storage event). The panel then announces "That dough was removed in another tab." instead of "Loaded / Updated / Renamed …", and refreshes the list. Tests:
   - unit tests for the `false` returns;
   - a component test for the message;
   - an FR-15 e2e test with two tabs (delete in tab B, block the storage event in tab A, then load there), with a screenshot.
+  - *(Done: focus moves to the next dough's same button; a repeated message is cleared first so it is announced again. 2 unit tests, 1 component test and the e2e test with 4 screenshots per project.)*
 - [ ] **Build stamp**: the build writes the commit SHA into `index.html` as `<meta name="build-sha" content="…">`, from `GITHUB_SHA` in CI and `git rev-parse HEAD` locally (`dev` if neither is available). It must not change the app's behaviour or the existing tests.
 - [ ] **FR-23 live checks**: `playwright.live.config.ts` and `e2e-live/live.spec.ts`, run with `npm run verify:live`.
   - `baseURL` comes from `LIVE_URL` (default `https://pizza-chef.github.io/dough-calculator/`). There is no `webServer`. It uses the same `mobile` and `desktop` projects, `retries: 2` (for Pages CDN delays), and a JSON reporter writing `test-results/live-results.json`.

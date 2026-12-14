@@ -53,6 +53,27 @@
     }
   }
 
+  /** Sets the live-region message; the same message twice in a row is cleared first so it is announced again. */
+  async function announce(text: string) {
+    if (status === text) {
+      status = ''
+      await tick()
+    }
+    status = text
+  }
+
+  /**
+   * The dough was deleted in another tab (and this tab missed the storage
+   * event), so the action did nothing. The state has already refreshed the
+   * list; focus goes to the same button of the next dough (or the one before).
+   */
+  function removedElsewhere(dough: SavedDough, action: string, before: readonly SavedDough[]) {
+    announce('That dough was removed in another tab.')
+    const index = before.findIndex((d) => d.id === dough.id)
+    const neighbours = [before[index + 1], before[index - 1]].filter((d) => d !== undefined)
+    focusAfterUpdate(...neighbours.map((d) => ({ action, id: d.id })), { action: 'open-save' })
+  }
+
   async function openSave() {
     saveName = summarize(appState.inputs, locale)
     saving = true
@@ -66,7 +87,7 @@
     if (!canSave) return
     const name = saveName.trim() || summarize(appState.inputs, locale)
     if (appState.saveAs(name)) {
-      status = `Saved “${name}”.`
+      announce(`Saved “${name}”.`)
       saving = false
       focusAfterUpdate({ action: 'open-save' })
     }
@@ -78,14 +99,17 @@
   }
 
   function overwrite(dough: SavedDough) {
-    appState.overwrite(dough.id)
-    status = `Updated “${dough.name}” with the current inputs.`
+    if (!canSave) return
+    const before = list
+    if (!appState.overwrite(dough.id)) return removedElsewhere(dough, 'overwrite', before)
+    announce(`Updated “${dough.name}” with the current inputs.`)
     focusAfterUpdate({ action: 'overwrite', id: dough.id })
   }
 
   function load(dough: SavedDough) {
-    appState.load(dough.id)
-    status = `Loaded “${dough.name}”.`
+    const before = list
+    if (!appState.load(dough.id)) return removedElsewhere(dough, 'load', before)
+    announce(`Loaded “${dough.name}”.`)
     focusAfterUpdate({ action: 'load', id: dough.id })
   }
 
@@ -102,9 +126,10 @@
     event.preventDefault()
     const name = renameText.trim()
     if (!name) return
-    appState.rename(dough.id, name)
+    const before = list
     renamingId = null
-    status = `Renamed to “${name}”.`
+    if (!appState.rename(dough.id, name)) return removedElsewhere(dough, 'rename', before)
+    announce(`Renamed to “${name}”.`)
     focusAfterUpdate({ action: 'rename', id: dough.id })
   }
 
@@ -130,7 +155,7 @@
     const neighbour = list[index + 1] ?? list[index - 1]
     appState.remove(dough.id)
     confirmDeleteId = null
-    status = `Deleted “${dough.name}”.`
+    announce(`Deleted “${dough.name}”.`)
     focusAfterUpdate(...(neighbour ? [{ action: 'load', id: neighbour.id }] : []), { action: 'open-save' })
   }
 </script>
@@ -176,7 +201,7 @@
     <p class="hint" id="save-disabled">Fix the highlighted inputs to save.</p>
   {/if}
 
-  <p class="sr-only" role="status" aria-live="polite">{status}</p>
+  <p class="sr-only" role="status" aria-live="polite" data-testid="saved-status">{status}</p>
 
   {#if list.length === 0}
     <p class="empty" data-testid="saved-empty">No saved doughs yet. Save the current dough to find it here later.</p>
