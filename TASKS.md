@@ -312,11 +312,12 @@ Same rules as before: a test gate, FR-tagged tests with screenshots, and an inde
   - Add `npm run verify:all` (live checks, then `npm run verify`).
   - FR-23 keeps `"proof": "post-deploy"`.
   - *(Done: `npm run verify:all` = `scripts/verify.mjs --live`, which runs `npm run verify:live` first; stale live results are removed at the start of every verify run. The report also flags live tests that run in Vitest or the local e2e run, and live tests without the FR-23 tag. 6 report tests run the script on synthetic results via `VERIFY_REPORT_ROOT`. Checked: `npm run verify` gives 22 of 22 with FR-23 ⏳ (exit 0); `npm run verify:all` gives 23 of 23 (exit 0).)*
-- [ ] **Deploy workflow**: add a third job, `smoke`, that runs after `deploy`:
+- [x] **Deploy workflow**: add a third job, `smoke`, that runs after `deploy`:
   - `npm ci`, `npx playwright install --with-deps chromium`, then `npm run verify:live` with `LIVE_URL` set to the deploy step's `page_url` and `EXPECTED_SHA` set to `${{ github.sha }}`;
   - upload `test-results/` and `playwright-report/` as an artifact (`if: always()`).
 
   Every deploy then proves FR-23 for the commit it deployed.
+  *(Done: the `deploy` job passes `page_url` on as a job output; 3 FR-23 tests check the workflow file. It first runs after the merge, see Gate 8b.)*
 - [ ] **Gate 8**:
   - `npm ci`, `npm run check`, `npm test`, `npm run build` and `npm run verify:all` all pass. Every FR, FR-23 included, shows ✅.
   - Negative checks, each undone afterwards:

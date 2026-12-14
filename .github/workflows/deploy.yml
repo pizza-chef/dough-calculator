@@ -33,6 +33,9 @@ jobs:
     name: Deploy
     needs: build
     runs-on: ubuntu-latest
+    # The smoke job checks the site at this URL.
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       contents: read
       pages: write
@@ -47,3 +50,41 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # FR-23 after every deploy: the live checks (e2e-live/) run against the
+  # deployed site, and its build-sha meta must be the commit just deployed.
+  smoke:
+    name: Live smoke checks (FR-23)
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Live checks against the deployed site
+        run: npm run verify:live
+        env:
+          LIVE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_SHA: ${{ github.sha }}
+
+      # Screenshots, the JSON results and the HTML report, also when a check fails.
+      - name: Upload live check results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-check-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: warn
