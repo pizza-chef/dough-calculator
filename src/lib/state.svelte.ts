@@ -160,19 +160,28 @@ export class DoughState {
     return entry.id
   }
 
-  overwrite(id: string): void {
-    if (!this.canSave) return
+  // load, overwrite and rename return false when they did nothing: the dough
+  // no longer exists (deleted in another tab, and this tab missed the storage
+  // event; the list now shows the latest stored list), or for overwrite, the
+  // inputs are invalid.
+
+  /** Replaces a saved dough's inputs with the current ones; false if nothing changed. */
+  overwrite(id: string): boolean {
+    if (!this.canSave) return false
     const latest = this.#latestSaved()
-    if (!latest.some((d) => d.id === id)) return // deleted in another tab
+    if (!latest.some((d) => d.id === id)) return false
     this.saved = overwriteSaved(latest, id, $state.snapshot(this.inputs), this.#now(latest))
     this.#write($state.snapshot(this.saved))
+    return true
   }
 
-  rename(id: string, name: string): void {
+  /** Renames a saved dough; false if it no longer exists. */
+  rename(id: string, name: string): boolean {
     const latest = this.#latestSaved()
-    if (!latest.some((d) => d.id === id)) return
+    if (!latest.some((d) => d.id === id)) return false
     this.saved = renameSaved(latest, id, name)
     this.#write($state.snapshot(this.saved))
+    return true
   }
 
   remove(id: string): void {
@@ -181,14 +190,15 @@ export class DoughState {
     this.#write($state.snapshot(this.saved))
   }
 
-  /** Loads a saved dough into the form exactly as saved and updates its last-used time. */
-  load(id: string): void {
+  /** Loads a saved dough into the form exactly as saved and updates its last-used time; false if it no longer exists. */
+  load(id: string): boolean {
     const latest = this.#latestSaved()
     const loaded = loadSaved(latest, id, this.#now(latest))
-    if (!loaded) return // deleted in another tab; the refreshed list no longer shows it
+    if (!loaded) return false
     this.saved = loaded.list
     this.inputs = loaded.inputs
     this.#write(loaded.list)
+    return true
   }
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { formatGrams, type DoughResult } from '../lib/dough'
 
   interface Props {
@@ -8,25 +9,58 @@
 
   let { result, locale }: Props = $props()
 
+  const shown = (grams: number | null | undefined) => (grams == null ? null : formatGrams(grams, locale))
+
   const items = $derived([
-    { key: 'flour', label: 'Flour', grams: result.totals?.flour ?? null },
-    { key: 'water', label: 'Water', grams: result.totals?.water ?? null },
-    { key: 'salt', label: 'Salt', grams: result.totals?.salt ?? null },
-    { key: 'yeast', label: 'Yeast', grams: result.totals?.yeast ?? null },
+    { key: 'flour', label: 'Flour', text: shown(result.totals?.flour) },
+    { key: 'water', label: 'Water', text: shown(result.totals?.water) },
+    { key: 'salt', label: 'Salt', text: shown(result.totals?.salt) },
+    { key: 'yeast', label: 'Yeast', text: shown(result.totals?.yeast) },
   ])
+
+  // The values are full size (1rem) whenever they fit. The bar only goes
+  // compact for long totals (5 or more characters before the unit, 10 kg and
+  // up), or when the values would overflow anyway (a very narrow screen or a
+  // wide font). Only the overflow case needs a measurement.
+  const long = $derived(items.some((item) => item.text !== null && item.text.length >= 5))
+  let overflowing = $state(false)
+  const compact = $derived(long || overflowing)
+  let itemsEl = $state<HTMLElement>()
+
+  /** Measures at full size (after the DOM update, before the next paint). */
+  async function measure() {
+    overflowing = false
+    await tick()
+    const el = itemsEl
+    if (!el || long) return
+    overflowing =
+      el.scrollWidth > el.clientWidth || [...el.querySelectorAll('dd')].some((dd) => dd.scrollWidth > dd.clientWidth)
+  }
+
+  $effect(() => {
+    // Re-measure whenever the shown values change.
+    void items.map((item) => item.text).join('|')
+    measure()
+  })
+
+  $effect(() => {
+    const onResize = () => measure()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  })
 </script>
 
 <!-- Sticks to the bottom of the screen while the inputs scroll, then settles
      in place just above the results (it is in the normal flow, so it never
      covers the results, the saved doughs or the last control). -->
-<nav class="summary-bar" aria-label="Key totals" data-testid="summary-bar">
+<nav class="summary-bar" class:compact aria-label="Key totals" data-testid="summary-bar" data-compact={compact}>
   <a href="#results" class="bar-link">
-    <dl class="items">
+    <dl class="items" bind:this={itemsEl}>
       {#each items as item (item.key)}
         <div class="item" data-item={item.key}>
           <dt>{item.label}</dt>
           <dd>
-            {#if item.grams === null}—{:else}{formatGrams(item.grams, locale)}<span class="unit">{' g'}</span>{/if}
+            {#if item.text === null}—{:else}{item.text}<span class="unit">{' g'}</span>{/if}
           </dd>
         </div>
       {/each}
@@ -64,6 +98,8 @@
        room from the short ones instead of being cut off. */
     grid-template-columns: repeat(4, minmax(min-content, 1fr));
     gap: 0.25rem;
+    /* Lets the bar measure an overflow here instead of growing past the screen. */
+    min-width: 0;
     margin: 0;
   }
 
@@ -79,18 +115,23 @@
     color: var(--muted);
   }
 
-  /* Never clipped: a cut-off "1189…" would read like a wrong number. The
-     widest possible totals (6-digit flour and water, 4-digit salt and yeast)
-     fit a 320 px screen with this font size and the smaller unit, also with
-     wide fonts such as DejaVu Sans or Verdana (checked in e2e/mobile.spec.ts). */
+  /* Never clipped: a cut-off "1189…" would read like a wrong number. Full
+     size normally; the compact size fits the widest possible totals (6-digit
+     flour and water, 4-digit salt and yeast) on a 320 px screen, also with wide
+     fonts such as DejaVu Sans or Verdana (checked in e2e/mobile.spec.ts). */
   dd {
     margin: 0;
-    font-size: clamp(0.75rem, 3.75vw, 1rem);
+    font-size: 1rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
+  .compact dd {
+    font-size: clamp(0.75rem, 3.75vw, 1rem);
+  }
+
+  /* 13 px at full size. */
   .unit {
     font-size: 0.8125em;
     font-weight: 600;

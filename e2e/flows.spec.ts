@@ -236,6 +236,53 @@ test('FR-15 two tabs: a tab that missed the storage event still keeps the other 
   await proof('FR-15-two-tabs-missed-event-tab-a-keeps-both', page.getByTestId('saved-doughs'))
 })
 
+test('FR-15 two tabs: loading a dough another tab deleted (missed storage event) says so and loads nothing', async ({
+  page,
+  context,
+  proof,
+}) => {
+  // Tab A never sees storage events (like a frozen or cached tab).
+  await page.addInitScript(() => {
+    window.addEventListener('storage', (event) => event.stopImmediatePropagation(), { capture: true })
+  })
+  await page.reload()
+  await saveDough(page, 'Keep')
+  await setField(page, 'Hydration', '70')
+  await saveDough(page, 'Deleted in tab B')
+  await setField(page, 'Hydration', '62')
+
+  // Tab B deletes it.
+  const tabB = await context.newPage()
+  await openApp(tabB)
+  await tabB.getByRole('button', { name: 'Delete Deleted in tab B' }).click()
+  await tabB.getByRole('group', { name: 'Confirm delete' }).getByRole('button', { name: 'Delete' }).click()
+  await expect.poll(async () => (await storedData(page)).saved.map((d) => d.name)).toEqual(['Keep'])
+  await expect.poll(() => savedNames(tabB)).toEqual(['Keep'])
+  await proof('FR-15-removed-in-other-tab-1-tab-b-deleted-it', tabB.getByTestId('saved-doughs'))
+
+  // Tab A missed the event and still lists it.
+  const panel = page.getByTestId('saved-doughs')
+  expect(await savedNames(page)).toEqual(['Deleted in tab B', 'Keep'])
+  await proof('FR-15-removed-in-other-tab-2-tab-a-still-lists-it', panel)
+
+  // Load there: nothing is loaded, the panel says why and the list is refreshed.
+  await page.getByRole('button', { name: 'Load Deleted in tab B' }).click()
+  await expect(panel.getByRole('status')).toHaveText('That dough was removed in another tab.')
+  await expect.poll(() => savedNames(page)).toEqual(['Keep'])
+  await expect(field(page, 'Hydration')).toHaveValue('62')
+  await expect(page.getByRole('button', { name: 'Load Keep' })).toBeFocused()
+  expect((await storedData(page)).saved.map((d) => d.name)).toEqual(['Keep'])
+  await proof('FR-15-removed-in-other-tab-3-tab-a-refreshed-nothing-loaded', panel)
+  // The screen-reader message is visually hidden; it is shown here for this screenshot only.
+  await page.addStyleTag({
+    content: `[data-testid="saved-status"] { position: static !important; width: auto !important; height: auto !important;
+      margin: 0.75rem 0 0 !important; overflow: visible !important; clip: auto !important; clip-path: none !important;
+      white-space: normal !important; font-weight: 600; }`,
+  })
+  await expect(page.getByTestId('saved-status')).toBeVisible()
+  await proof('FR-15-removed-in-other-tab-4-message-shown-for-the-screenshot', panel)
+})
+
 test('FR-16 a full storage quota at startup still shows the saved doughs, with saving off', async ({
   page,
   proof,

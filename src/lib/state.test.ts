@@ -108,7 +108,7 @@ describe('DoughState', () => {
     state.setField('hydrationPct', 200)
     expect(state.canSave).toBe(false)
     expect(state.saveAs('bad')).toBeNull()
-    state.overwrite(id)
+    expect(state.overwrite(id)).toBe(false)
     expect(state.saved).toHaveLength(1)
     expect(state.saved[0].inputs.hydrationPct).toBe(65)
   })
@@ -250,6 +250,36 @@ describe('DoughState in two tabs (one shared storage)', () => {
     expect(tabA.inputs.hydrationPct).toBe(70)
     expect(names(tabA.saved)).toEqual(['Later'])
     expect(storedNames(storage)).toEqual(['Later'])
+  })
+
+  test('FR-15 load, overwrite and rename return false for a dough deleted in another tab, and true when they happen', () => {
+    const storage = new MemoryStorage()
+    const tabA = new DoughState(storage)
+    const keep = tabA.saveAs('Keep')!
+    tabA.setField('hydrationPct', 70)
+    const gone = tabA.saveAs('Deleted in tab B')!
+    new DoughState(storage).remove(gone)
+    // Tab A missed the storage event: it still lists the deleted dough.
+    expect(names(tabA.saved)).toEqual(['Keep', 'Deleted in tab B'])
+    tabA.setField('hydrationPct', 62)
+
+    expect(tabA.load(gone)).toBe(false)
+    expect(tabA.inputs.hydrationPct).toBe(62)
+    // The list is refreshed from storage, so the deleted dough disappears.
+    expect(names(tabA.saved)).toEqual(['Keep'])
+    expect(tabA.overwrite(gone)).toBe(false)
+    expect(tabA.rename(gone, 'New name')).toBe(false)
+    expect(storedNames(storage)).toEqual(['Keep'])
+    expect(loadData(storage).saved[0].inputs.hydrationPct).toBe(65)
+
+    // A dough that still exists: each method does its work and returns true.
+    expect(tabA.overwrite(keep)).toBe(true)
+    expect(loadData(storage).saved[0].inputs.hydrationPct).toBe(62)
+    expect(tabA.rename(keep, 'Kept')).toBe(true)
+    expect(storedNames(storage)).toEqual(['Kept'])
+    tabA.setField('hydrationPct', 66)
+    expect(tabA.load(keep)).toBe(true)
+    expect(tabA.inputs.hydrationPct).toBe(62)
   })
 
   test('FR-15 reloadSaved picks up another tab’s changes (used for storage events and when the tab is shown again)', () => {

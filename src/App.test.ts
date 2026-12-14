@@ -377,5 +377,79 @@ describe('App', () => {
       expect(screen.getAllByTestId('saved-entry')[0].textContent).toContain('Newer')
       expect(focused()).toBe('Overwrite Newer')
     })
+
+    test('FR-15 FR-21 Load, Overwrite or Rename of a dough deleted in another tab (missed event) says so and refreshes the list', async () => {
+      const { appState, storage } = renderApp()
+      const status = () => within(screen.getByTestId('saved-doughs')).getByRole('status').textContent
+      const names = () => screen.getAllByTestId('saved-entry').map((li) => li.querySelector('p.name')!.textContent)
+      // The other tab deletes it; this tab gets no storage event.
+      const deleteInOtherTab = (name: string) =>
+        new DoughState(storage).remove(appState.saved.find((d) => d.name === name)!.id)
+      const removed = 'That dough was removed in another tab.'
+
+      await save('Keep')
+      await setField(/^Hydration/, '70')
+      await save('Gone') // listed Gone, Keep
+      await setField(/^Hydration/, '62')
+
+      // Load: nothing is loaded, the list is refreshed and focus goes to the next dough.
+      deleteInOtherTab('Gone')
+      expect(names()).toEqual(['Gone', 'Keep'])
+      await fireEvent.click(button('Load Gone'))
+      await tick()
+      expect(status()).toBe(removed)
+      expect(names()).toEqual(['Keep'])
+      expect(input(/^Hydration/).value).toBe('62')
+      expect(focused()).toBe('Load Keep')
+
+      // Overwrite: nothing is written.
+      await save('Gone')
+      deleteInOtherTab('Gone')
+      await fireEvent.click(button('Overwrite Gone'))
+      await tick()
+      expect(status()).toBe(removed)
+      expect(names()).toEqual(['Keep'])
+      expect(appState.saved.map((d) => d.name)).toEqual(['Keep'])
+      expect(focused()).toBe('Overwrite Keep')
+
+      // Rename (deleted while the rename form was open): the form closes.
+      await save('Gone')
+      await fireEvent.click(button('Rename Gone'))
+      await tick()
+      deleteInOtherTab('Gone')
+      await fireEvent.input(input(/^New name/), { target: { value: 'Renamed' } })
+      await fireEvent.submit(input(/^New name/).closest('form')!)
+      await tick()
+      expect(status()).toBe(removed)
+      expect(names()).toEqual(['Keep'])
+      expect(screen.queryByLabelText(/^New name/)).toBeNull()
+      expect(focused()).toBe('Rename Keep')
+
+      // The same message twice in a row is announced again: the live region is cleared first.
+      await save('Gone')
+      await save('Gone too')
+      deleteInOtherTab('Gone')
+      await fireEvent.click(button('Load Gone'))
+      await tick()
+      expect(status()).toBe(removed)
+      expect(names()).toEqual(['Gone too', 'Keep'])
+      deleteInOtherTab('Gone too')
+      const region = within(screen.getByTestId('saved-doughs')).getByRole('status')
+      const before: (string | null)[] = []
+      const observer = new MutationObserver((records) => before.push(...records.map((r) => r.oldValue)))
+      observer.observe(region, { characterData: true, characterDataOldValue: true, childList: true, subtree: true })
+      await fireEvent.click(button('Load Gone too'))
+      await tick()
+      await tick()
+      observer.disconnect()
+      expect(status()).toBe(removed)
+      expect(before).toEqual([removed, ''])
+
+      // A dough that still exists loads as before.
+      await fireEvent.click(button('Load Keep'))
+      await tick()
+      expect(status()).toBe('Loaded “Keep”.')
+      expect(input(/^Hydration/).value).toBe('65')
+    })
   })
 })

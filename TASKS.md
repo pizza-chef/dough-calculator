@@ -275,8 +275,56 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 ### Phase 7 — Independent review and merge
 The build agent (who wrote the code and opened the PR) **must not review its own PR**. Review is done by a separate review agent that wrote none of the code.
 - [x] Build agent: PR description lists every FR with its status and links `docs/VERIFICATION.md` (embed a few key screenshots from `docs/verification/` using `raw.githubusercontent.com` links to the branch) and `TASKS.md`. Mark the PR ready for review, then **stop and hand back** for review.
-- [ ] Review agent: reviews the full diff against `TASKS.md` (correctness of the dough math, Svelte 5 runes usage, mobile UX, accessibility, tests that actually assert what their FR claims, no gaps hidden in the report). It checks out the branch, runs `npm ci` and `npm run verify` itself, opens the screenshots, and posts its findings on the PR as a `gh pr review --comment` review plus inline comments (no approval possible, see GitHub notes).
-- [ ] Build agent: fixes every finding or answers it on the PR, pushes, re-runs `npm run verify` and commits the regenerated report.
-- [ ] Review agent: re-checks the fixes and posts a final PR comment saying the PR is OK to merge (or lists what is still open; repeat the last two steps until it is clear).
-- [ ] CI green after fixes; merge with `gh pr merge --merge`. If that is refused for the missing `workflow` scope, merge locally instead: `git checkout main`, `git pull`, `git merge --no-ff <feature-branch>`, `git push origin main` (SSH). GitHub then shows the PR as merged.
-- [ ] **Gate 7** (FR-23): the deploy workflow run on `main` succeeds; `https://pizza-chef.github.io/dough-calculator/` loads, shows the worked example 1 values and works at a 375 px viewport (browser tool screenshots; without one, `curl` the page and its assets for 200s and ask the user to check it on their phone); and the existing site `https://pizza-chef.github.io/dcainpruis.github.io/` still loads.
+- [x] Review agent: reviews the full diff against `TASKS.md` (correctness of the dough math, Svelte 5 runes usage, mobile UX, accessibility, tests that actually assert what their FR claims, no gaps hidden in the report). It checks out the branch, runs `npm ci` and `npm run verify` itself, opens the screenshots, and posts its findings on the PR as a `gh pr review --comment` review plus inline comments (no approval possible, see GitHub notes). *(Done: review at 2d3c3c2, 1 blocking + 10 other findings, R1–R11.)*
+- [x] Build agent: fixes every finding or answers it on the PR, pushes, re-runs `npm run verify` and commits the regenerated report. *(Done: one commit per finding, head dd6600f; Vitest 103, e2e 80/80.)*
+- [x] Review agent: re-checks the fixes and posts a final PR comment saying the PR is OK to merge (or lists what is still open; repeat the last two steps until it is clear). *(Done: "OK to merge", R1–R11 resolved; nits R12 and R13 left for Phase 8.)*
+- [x] CI green after fixes; merge with `gh pr merge --merge`. If that is refused for the missing `workflow` scope, merge locally instead: `git checkout main`, `git pull`, `git merge --no-ff <feature-branch>`, `git push origin main` (SSH). GitHub then shows the PR as merged. *(Done: `gh pr merge` worked; merge commit 44d457c.)*
+- [x] **Gate 7** (FR-23): the deploy workflow run on `main` succeeds; `https://pizza-chef.github.io/dough-calculator/` loads, shows the worked example 1 values and works at a 375 px viewport (browser tool screenshots; without one, `curl` the page and its assets for 200s and ask the user to check it on their phone); and the existing site `https://pizza-chef.github.io/dcainpruis.github.io/` still loads. *(Done: deploy and CI green on 44d457c. Checked in the browser at 375 px: worked examples 1 and 2 match, autosave survives a reload, no console errors, no horizontal scroll at 320 px. Manifest and icons return 200; the existing site returns 200. Phase 8 makes this check automatic.)*
+
+### Phase 8 — Follow-up: review nits and live-site proof
+Same rules as before: a test gate, FR-tagged tests with screenshots, and an independent review by an agent that wrote none of the code.
+- [x] **R12**: the sticky summary bar shows its values at full size (1rem, "g" unit at least 0.75rem) whenever they fit. It shrinks only when a displayed total has 5 or more characters before the unit (for example `10577`), or when a value would otherwise overflow. Tests (FR-18):
+  - with the default inputs at 320 × 568 and 375 × 812, every summary value has a computed font size of at least 16 px;
+  - the existing 320 px huge-totals test still passes with nothing clipped;
+  - screenshots of both cases.
+  - *(Done: the bar is compact only for totals of 5+ characters or a measured overflow; 3 component tests and 8 new e2e runs, which all fail with the old clamp.)*
+- [x] **R13**: the state methods for load, overwrite and rename return `false` when the saved dough no longer exists (for example, deleted in another tab while this tab missed the storage event). The panel then announces "That dough was removed in another tab." instead of "Loaded / Updated / Renamed …", and refreshes the list. Tests:
+  - unit tests for the `false` returns;
+  - a component test for the message;
+  - an FR-15 e2e test with two tabs (delete in tab B, block the storage event in tab A, then load there), with a screenshot.
+  - *(Done: focus moves to the next dough's same button; a repeated message is cleared first so it is announced again. 2 unit tests, 1 component test and the e2e test with 4 screenshots per project.)*
+- [x] **Build stamp**: the build writes the commit SHA into `index.html` as `<meta name="build-sha" content="…">`, from `GITHUB_SHA` in CI and `git rev-parse HEAD` locally (`dev` if neither is available). It must not change the app's behaviour or the existing tests. *(Done: `scripts/build-sha.ts` (Vite plugin), 4 unit tests and an FR-23 e2e test on the served `index.html` with a screenshot; all existing tests unchanged and passing.)*
+- [x] **FR-23 live checks**: `playwright.live.config.ts` and `e2e-live/live.spec.ts`, run with `npm run verify:live`.
+  - `baseURL` comes from `LIVE_URL` (default `https://pizza-chef.github.io/dough-calculator/`). There is no `webServer`. It uses the same `mobile` and `desktop` projects, `retries: 2` (for Pages CDN delays), and a JSON reporter writing `test-results/live-results.json`.
+  - Tests, each tagged FR-23 and attaching screenshots:
+    - the page loads with no console errors;
+    - the default inputs show worked example 1's displayed values;
+    - Poolish with 0.05% final-mix yeast shows worked example 2's displayed values;
+    - the manifest and every icon it lists return 200 with the right content types;
+    - no horizontal scroll at 375 px and 320 px;
+    - `https://pizza-chef.github.io/dcainpruis.github.io/` returns 200;
+    - when `EXPECTED_SHA` is set, the live `build-sha` meta equals it.
+  - Vitest and the normal `npm run test:e2e` must not pick up `e2e-live/`.
+  - *(Done: 7 tests per project against the live `main`, all passing (14/14), plus the SHA test when `EXPECTED_SHA` is set: 16/16 against a local preview with the right SHA; a wrong SHA fails. The projects moved to `playwright.projects.ts`, shared by both configs. 3 config unit tests. The existing-site screenshot shows the response, not that site's content.)*
+- [x] **Report**: `scripts/verification-report.mjs` also reads `test-results/live-results.json` when it exists.
+  - FR-23 is ✅ only when its live tests all pass, with screenshots from both projects; the report shows the live URL, the run time and the live build SHA.
+  - Without live results it stays ⏳ and `npm run verify` still exits 0. With failing live results it shows ❌ and exits 1.
+  - Add `npm run verify:all` (live checks, then `npm run verify`).
+  - FR-23 keeps `"proof": "post-deploy"`.
+  - *(Done: `npm run verify:all` = `scripts/verify.mjs --live`, which runs `npm run verify:live` first; stale live results are removed at the start of every verify run. The report also flags live tests that run in Vitest or the local e2e run, and live tests without the FR-23 tag. 6 report tests run the script on synthetic results via `VERIFY_REPORT_ROOT`. Checked: `npm run verify` gives 22 of 22 with FR-23 ⏳ (exit 0); `npm run verify:all` gives 23 of 23 (exit 0).)*
+- [x] **Deploy workflow**: add a third job, `smoke`, that runs after `deploy`:
+  - `npm ci`, `npx playwright install --with-deps chromium`, then `npm run verify:live` with `LIVE_URL` set to the deploy step's `page_url` and `EXPECTED_SHA` set to `${{ github.sha }}`;
+  - upload `test-results/` and `playwright-report/` as an artifact (`if: always()`).
+
+  Every deploy then proves FR-23 for the commit it deployed.
+  *(Done: the `deploy` job passes `page_url` on as a job output; 3 FR-23 tests check the workflow file. It first runs after the merge, see Gate 8b.)*
+- [x] **Gate 8**:
+  - `npm ci`, `npm run check`, `npm test`, `npm run build` and `npm run verify:all` all pass. Every FR, FR-23 included, shows ✅.
+  - Negative checks, each undone afterwards:
+    - `LIVE_URL` pointing at a missing path makes FR-23 ❌ and exits 1;
+    - a wrong `EXPECTED_SHA` fails the build-stamp test.
+  - Open the new screenshots and check them.
+  - Commit the regenerated `docs/VERIFICATION.md` and `docs/verification/`. The live checks run against the currently deployed `main`; that is expected.
+  - *(Done at f3ce278: `npm ci`, check, test (124) and build pass. `npm run verify:all` exits 0 with 23 of 23 ✅: unit 89, component 35, e2e 92 and live 14, 7 per project; 226 proof files, 12.2 MB. The live site has no `build-sha` yet, as expected. Negative checks: `LIVE_URL` on a missing path gives FR-23 ❌ and exit 1 (12 of 14 live tests fail; the existing-site check still passes). A wrong `EXPECTED_SHA` fails the build-sha test on both projects, FR-23 ❌, exit 1. Both used only environment variables, and the report was regenerated clean.)*
+- [ ] PR into `main` from `fix/review-nits-live-proof`, CI green. Then the independent review agent reviews it, the build agent fixes anything found, and the reviewer re-checks and posts "OK to merge". Then merge.
+- [ ] **Gate 8b**: after the merge, the deploy workflow on `main` passes all three jobs. The `smoke` job's live checks pass with the build SHA equal to the merge commit.

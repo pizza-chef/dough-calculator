@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { chooseType, openApp, openMoreIngredients, saveDough, setField } from './helpers.ts'
 
@@ -125,36 +126,123 @@ test('FR-18 the summary bar shows the largest possible totals in full at 320 px 
     await setField(page, 'Salt', salt)
     await setField(page, 'Yeast (IDY)', yeast)
     await expect(bar.locator('dd')).toHaveText(values)
-    // Nothing is clipped or spills into the next column: the text fits inside its own cell.
-    const overflow = await bar.locator('dd').evaluateAll((cells) =>
-      cells
-        .map((dd) => {
-          const range = document.createRange()
-          range.selectNodeContents(dd)
-          const text = range.getBoundingClientRect()
-          const cell = dd.getBoundingClientRect()
-          return {
-            text: dd.textContent,
-            scroll: dd.scrollWidth,
-            client: dd.clientWidth,
-            fits: text.left >= cell.left - 0.5 && text.right <= cell.right + 0.5,
-          }
-        })
-        .filter((c) => c.scroll > c.client || !c.fits),
-    )
-    expect(overflow, 'summary bar values wider than their column').toEqual([])
-    await expect(bar).not.toContainText('…')
-    // The bar itself, with its arrow, stays inside the screen.
-    const fit = await bar.evaluate((nav) => {
-      const link = nav.querySelector('a')!
-      const go = nav.querySelector('.go')!.getBoundingClientRect()
-      return {
-        link: link.scrollWidth <= link.clientWidth,
-        go: go.right <= window.innerWidth,
-        page: document.documentElement.scrollWidth <= window.innerWidth,
-      }
-    })
-    expect(fit).toEqual({ link: true, go: true, page: true })
+    await expectBarFits(bar)
+    // 5 or more characters before the unit: the compact size.
+    await expect(bar).toHaveAttribute('data-compact', 'true')
     await proof(`FR-18-320-summary-bar-${name}-totals`, bar)
   }
+})
+
+/** Nothing in the summary bar is clipped or spills over, and the bar and its arrow stay inside the screen. */
+async function expectBarFits(bar: Locator) {
+  // The text of each value fits inside its own cell.
+  const overflow = await bar.locator('dd').evaluateAll((cells) =>
+    cells
+      .map((dd) => {
+        const range = document.createRange()
+        range.selectNodeContents(dd)
+        const text = range.getBoundingClientRect()
+        const cell = dd.getBoundingClientRect()
+        return {
+          text: dd.textContent,
+          scroll: dd.scrollWidth,
+          client: dd.clientWidth,
+          fits: text.left >= cell.left - 0.5 && text.right <= cell.right + 0.5,
+        }
+      })
+      .filter((c) => c.scroll > c.client || !c.fits),
+  )
+  expect(overflow, 'summary bar values wider than their column').toEqual([])
+  await expect(bar).not.toContainText('…')
+  // The bar itself, with its arrow, stays inside the screen.
+  const fit = await bar.evaluate((nav) => {
+    const link = nav.querySelector('a')!
+    const items = nav.querySelector('.items')!
+    const go = nav.querySelector('.go')!.getBoundingClientRect()
+    return {
+      link: link.scrollWidth <= link.clientWidth,
+      items: items.scrollWidth <= items.clientWidth,
+      go: go.right <= window.innerWidth,
+      page: document.documentElement.scrollWidth <= window.innerWidth,
+    }
+  })
+  expect(fit).toEqual({ link: true, items: true, go: true, page: true })
+}
+
+/** Computed font sizes (px) of each summary value and its "g" unit. */
+function barFontSizes(bar: Locator) {
+  return bar.locator('dd').evaluateAll((cells) =>
+    cells.map((dd) => {
+      const unit = dd.querySelector('.unit')
+      return {
+        text: dd.textContent,
+        value: parseFloat(getComputedStyle(dd).fontSize),
+        unit: unit ? parseFloat(getComputedStyle(unit).fontSize) : null,
+      }
+    }),
+  )
+}
+
+for (const size of SIZES) {
+  test(`FR-18 with normal totals the summary bar is full size (16 px values, unit at least 12 px) at ${size.width} × ${size.height}`, async ({
+    page,
+    proof,
+  }) => {
+    await page.setViewportSize(size)
+    await openApp(page)
+    const bar = page.getByTestId('summary-bar')
+    await expect(bar.locator('dd')).toHaveText(['595 g', '387 g', '16.7 g', '1.78 g'])
+    await expect(bar).toHaveAttribute('data-compact', 'false')
+    for (const cell of await barFontSizes(bar)) {
+      expect(cell.value, cell.text!).toBeGreaterThanOrEqual(16)
+      expect(cell.unit, cell.text!).toBeGreaterThanOrEqual(12)
+    }
+    await expectBarFits(bar)
+    await proof(`FR-18-${size.width}-summary-bar-default-totals-full-size`, bar)
+  })
+}
+
+test('FR-18 the summary bar shrinks only when a total has 5 or more characters (9994 g stays full size, 10470 g shrinks)', async ({
+  page,
+  proof,
+}) => {
+  await openApp(page)
+  await page.setViewportSize({ width: 375, height: 812 })
+  const bar = page.getByTestId('summary-bar')
+  await setField(page, 'Dough ball weight', '800')
+  await setField(page, 'Number of dough balls', '21')
+  await expect(bar.locator('[data-item="flour"] dd')).toHaveText('9994 g')
+  await expect(bar).toHaveAttribute('data-compact', 'false')
+  for (const cell of await barFontSizes(bar)) expect(cell.value, cell.text!).toBeGreaterThanOrEqual(16)
+  await expectBarFits(bar)
+  await proof('FR-18-375-summary-bar-4-digit-flour-full-size', bar)
+
+  await setField(page, 'Number of dough balls', '22')
+  await expect(bar.locator('[data-item="flour"] dd')).toHaveText('10470 g')
+  await expect(bar).toHaveAttribute('data-compact', 'true')
+  for (const cell of await barFontSizes(bar)) expect(cell.value, cell.text!).toBeLessThan(16)
+  await expectBarFits(bar)
+  await proof('FR-18-375-summary-bar-5-digit-flour-compact', bar)
+})
+
+test('FR-18 the summary bar also shrinks when shorter totals would overflow (320 px, very wide font)', async ({ page, proof }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openApp(page)
+  // A font wider than any the app ships with: Verdana (DejaVu Sans on Linux)
+  // with extra letter spacing. At full size these values need about 268 px of
+  // the 236 px there is at 320 px; compact, about 204 px.
+  await page.addStyleTag({ content: `.summary-bar dd { font-family: Verdana, 'DejaVu Sans', sans-serif; letter-spacing: 0.1em; }` })
+  const bar = page.getByTestId('summary-bar')
+  await setField(page, 'Dough ball weight', '800')
+  await setField(page, 'Number of dough balls', '21')
+  await expect(bar.locator('dd')).toHaveText(['9994 g', '6496 g', '280 g', '30.0 g'])
+  // Every total is shorter than 5 characters, but at full size they would not fit.
+  await expect(bar).toHaveAttribute('data-compact', 'true')
+  await expectBarFits(bar)
+  await proof('FR-18-320-summary-bar-wide-font-compact', bar)
+  // With room again (a wider screen) the bar goes back to full size.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(bar).toHaveAttribute('data-compact', 'false')
+  for (const cell of await barFontSizes(bar)) expect(cell.value, cell.text!).toBeGreaterThanOrEqual(16)
+  await expectBarFits(bar)
 })
