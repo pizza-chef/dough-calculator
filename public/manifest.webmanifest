@@ -1,0 +1,25 @@
+{
+  "name": "Dough Calculator",
+  "short_name": "Dough",
+  "description": "Pizza dough calculator by baker's percentages: direct, poolish and biga.",
+  "lang": "en",
+  "start_url": "/dough-calculator/",
+  "scope": "/dough-calculator/",
+  "display": "standalone",
+  "background_color": "#f7f2ec",
+  "theme_color": "#f7f2ec",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed background so the icon also works when the OS masks it. -->
+  <rect width="512" height="512" fill="#a83a17"/>
+  <!-- Dough ball with a soft shadow and highlight. -->
+  <ellipse cx="256" cy="404" rx="140" ry="24" fill="#3d1206" opacity="0.35"/>
+  <circle cx="256" cy="262" r="150" fill="#f6e4cc"/>
+  <path d="M120 300a150 150 0 0 0 272 0a150 120 0 0 1-272 0z" fill="#e8cfae"/>
+  <ellipse cx="190" cy="168" rx="42" ry="20" fill="#ffffff" opacity="0.6" transform="rotate(-32 190 168)"/>
+  <!-- Percent sign: baker's percentages. -->
+  <g fill="none" stroke="#a83a17" stroke-linecap="round">
+    <line x1="304" y1="196" x2="208" y2="330" stroke-width="24"/>
+    <circle cx="214" cy="214" r="25" stroke-width="18"/>
+    <circle cx="298" cy="312" r="25" stroke-width="18"/>
+  </g>
+</svg>

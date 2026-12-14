@@ -175,106 +175,106 @@ Each one must be proven (see "Testing and proof" below). Keep this list and `doc
 
 ### Phase 0 — Repo and scaffold
 - [x] Public repo `pizza-chef/dough-calculator` created, `origin` set to `git@github.com:pizza-chef/dough-calculator.git`, and `TASKS.md` committed and pushed to `main` (done during planning; do not recreate it).
-- [ ] Create a feature branch (for example `feat/dough-calculator`). All further work happens on it and reaches `main` through one PR (Phases 6–7).
-- [ ] Scaffold in a temp folder outside the repo with `npm create vite@latest <temp-folder> -- --template svelte-ts` (decline any "install and start now" prompt), then copy the files into the repo root. Never let the CLI empty the repo folder: it would delete `TASKS.md`.
-- [ ] Run `npm install` and commit `package-lock.json` (CI uses `npm ci`).
-- [ ] Remove the Vite demo content (counter, logos, demo CSS). Leave a minimal `App.svelte` with an `<h1>`.
-- [ ] Set `base: '/dough-calculator/'` in `vite.config.ts` and `compilerOptions: { runes: true }` in `svelte.config.js`.
-- [ ] Add Vitest, jsdom and `@testing-library/svelte` as dev dependencies, with the `test` block (`environment: 'jsdom'`) and `svelteTesting()` plugin described under Stack. npm scripts: `dev`, `build`, `preview`, `check` (keep the template's svelte-check + tsc script), `test` (`vitest run`).
-- [ ] Smoke test `src/App.test.ts`: renders `App.svelte` and finds the `<h1>`. This proves component tests work before Phase 3.
-- [ ] Add Playwright per "Testing and proof" (`playwright.config.ts`, `e2e/` folder, `npx playwright install chromium`), and make Vitest ignore `e2e/`. Smoke e2e `e2e/smoke.spec.ts`: the app shell loads at `/dough-calculator/` on both projects with no console errors, and it attaches a screenshot.
-- [ ] Make sure `.gitignore` covers node_modules, dist, coverage, `test-results/` and `playwright-report/`. Replace the template `README.md` (what it is, live URL, how to run, test, verify and build).
-- [ ] **Gate 0**: `npm ci`, `npm run check`, `npm test` (smoke test passes), `npm run build` and `npm run test:e2e` (smoke e2e passes on mobile and desktop) all succeed. Stop any running dev/preview server first, because on Windows it locks files in `node_modules`. Open the smoke screenshot (read the PNG) and confirm it shows the app shell, not an error or blank page.
+- [x] Create a feature branch (for example `feat/dough-calculator`). All further work happens on it and reaches `main` through one PR (Phases 6–7).
+- [x] Scaffold in a temp folder outside the repo with `npm create vite@latest <temp-folder> -- --template svelte-ts` (decline any "install and start now" prompt), then copy the files into the repo root. Never let the CLI empty the repo folder: it would delete `TASKS.md`.
+- [x] Run `npm install` and commit `package-lock.json` (CI uses `npm ci`).
+- [x] Remove the Vite demo content (counter, logos, demo CSS). Leave a minimal `App.svelte` with an `<h1>`.
+- [x] Set `base: '/dough-calculator/'` in `vite.config.ts` and `compilerOptions: { runes: true }` in `svelte.config.js`.
+- [x] Add Vitest, jsdom and `@testing-library/svelte` as dev dependencies, with the `test` block (`environment: 'jsdom'`) and `svelteTesting()` plugin described under Stack. npm scripts: `dev`, `build`, `preview`, `check` (keep the template's svelte-check + tsc script), `test` (`vitest run`).
+- [x] Smoke test `src/App.test.ts`: renders `App.svelte` and finds the `<h1>`. This proves component tests work before Phase 3.
+- [x] Add Playwright per "Testing and proof" (`playwright.config.ts`, `e2e/` folder, `npx playwright install chromium`), and make Vitest ignore `e2e/`. Smoke e2e `e2e/smoke.spec.ts`: the app shell loads at `/dough-calculator/` on both projects with no console errors, and it attaches a screenshot.
+- [x] Make sure `.gitignore` covers node_modules, dist, coverage, `test-results/` and `playwright-report/`. Replace the template `README.md` (what it is, live URL, how to run, test, verify and build).
+- [x] **Gate 0**: `npm ci`, `npm run check`, `npm test` (smoke test passes), `npm run build` and `npm run test:e2e` (smoke e2e passes on mobile and desktop) all succeed. Stop any running dev/preview server first, because on Windows it locks files in `node_modules`. Open the smoke screenshot (read the PNG) and confirm it shows the app shell, not an error or blank page.
 
 ### Phase 1 — Calculation engine (`src/lib/dough.ts`)
-- [ ] Types: `DoughType`, `DoughInputs` (with separate poolish and biga preferment settings), `DoughResult` (totals, preferment, final mix, notes, errors).
-- [ ] Default inputs and per-type preferment defaults as exported constants.
-- [ ] `parseNumber(text)`: accepts `,` or `.` as the decimal separator and surrounding spaces; returns `null` for empty or invalid text.
-- [ ] `validateInputs(inputs)` returns field-level errors (range, empty, NaN, whole-number balls) and skips fields hidden for the current type.
-- [ ] `calculateDough(inputs)` for direct dough.
-- [ ] Preferment calculation for poolish and biga, including the white-flour-first rule with the whole-wheat shortfall note.
-- [ ] Preferment water check (with the near-zero tolerance) and the max-preferment-% message.
-- [ ] `formatGrams(n, locale)` display rounding helper.
-- [ ] Unit tests (`src/lib/dough.test.ts`):
-  - [ ] Worked examples 1, 2 and 3 above (to 0.01 g).
-  - [ ] Ingredient sum always equals the target dough weight (direct, poolish and biga, with and without extras, WW and residue).
-  - [ ] Preferment + final mix equals the totals for every ingredient, and no quantity is negative.
-  - [ ] The default inputs pass validation for direct, poolish and biga.
-  - [ ] Biga 100% at 60% hydration works; poolish 100% at 65% hydration gives the max-% error with 65%; biga 100% at 50% hydration gives 90.9%.
-  - [ ] Final-mix water exactly 0 is valid: poolish % = hydration % across a range (for example 50–100% in 0.5 steps, several batch sizes) never gives the error and gives final water exactly 0.
-  - [ ] Whole wheat split: 20% WW with 30% poolish puts all the WW in the final mix; 100% biga with 20% WW takes WW into the preferment and adds the note (example 3).
-  - [ ] Residue: 5% residue makes the total 5% bigger.
-  - [ ] Validation: empty, NaN, negative, out-of-range and fractional ball counts are each rejected without throwing; an invalid hidden field does not block the results.
-  - [ ] `parseNumber`: `"2,8"` and `" 2.8 "` → 2.8, `"65"` → 65, `""`, `"abc"` and `"1.2.3"` → `null`.
-  - [ ] `formatGrams` with `'en'`: 9.994 → `9.99`, 9.999 → `10.0`, 10 → `10.0`, 99.94 → `99.9`, 99.96 → `100`, 100 → `100`; and `formatGrams(16.68, 'nl')` → `16,7`.
-- [ ] **Gate 1**: `npm test` all green, `npm run check` clean. Do not start Phase 2 until both pass.
+- [x] Types: `DoughType`, `DoughInputs` (with separate poolish and biga preferment settings), `DoughResult` (totals, preferment, final mix, notes, errors).
+- [x] Default inputs and per-type preferment defaults as exported constants.
+- [x] `parseNumber(text)`: accepts `,` or `.` as the decimal separator and surrounding spaces; returns `null` for empty or invalid text.
+- [x] `validateInputs(inputs)` returns field-level errors (range, empty, NaN, whole-number balls) and skips fields hidden for the current type.
+- [x] `calculateDough(inputs)` for direct dough.
+- [x] Preferment calculation for poolish and biga, including the white-flour-first rule with the whole-wheat shortfall note.
+- [x] Preferment water check (with the near-zero tolerance) and the max-preferment-% message.
+- [x] `formatGrams(n, locale)` display rounding helper.
+- [x] Unit tests (`src/lib/dough.test.ts`):
+  - [x] Worked examples 1, 2 and 3 above (to 0.01 g).
+  - [x] Ingredient sum always equals the target dough weight (direct, poolish and biga, with and without extras, WW and residue).
+  - [x] Preferment + final mix equals the totals for every ingredient, and no quantity is negative.
+  - [x] The default inputs pass validation for direct, poolish and biga.
+  - [x] Biga 100% at 60% hydration works; poolish 100% at 65% hydration gives the max-% error with 65%; biga 100% at 50% hydration gives 90.9%.
+  - [x] Final-mix water exactly 0 is valid: poolish % = hydration % across a range (for example 50–100% in 0.5 steps, several batch sizes) never gives the error and gives final water exactly 0.
+  - [x] Whole wheat split: 20% WW with 30% poolish puts all the WW in the final mix; 100% biga with 20% WW takes WW into the preferment and adds the note (example 3).
+  - [x] Residue: 5% residue makes the total 5% bigger.
+  - [x] Validation: empty, NaN, negative, out-of-range and fractional ball counts are each rejected without throwing; an invalid hidden field does not block the results.
+  - [x] `parseNumber`: `"2,8"` and `" 2.8 "` → 2.8, `"65"` → 65, `""`, `"abc"` and `"1.2.3"` → `null`.
+  - [x] `formatGrams` with `'en'`: 9.994 → `9.99`, 9.999 → `10.0`, 10 → `10.0`, 99.94 → `99.9`, 99.96 → `100`, 100 → `100`; and `formatGrams(16.68, 'nl')` → `16,7`.
+- [x] **Gate 1**: `npm test` all green, `npm run check` clean. Do not start Phase 2 until both pass.
 
 ### Phase 2 — State and persistence (`src/lib/storage.ts`, `src/lib/state.svelte.ts`)
-- [ ] `storage.ts` (plain TypeScript, no runes): safe `load` / `save` with a versioned key, the schema check from the Storage spec, and a detected "storage unavailable" mode.
-- [ ] Saved-dough operations in `storage.ts` as pure functions on plain arrays: save as new, overwrite, rename, delete, load (updates last used), list sorted by last used, and `summarize(inputs)` for the one-line summary.
-- [ ] `state.svelte.ts` (see Stack): inputs in `$state`, result as `$derived(calculateDough(inputs))`, the saved list, the storage-unavailable flag, and a `startAutosave()` function that `App.svelte` calls during init (its `$effect` saves `$state.snapshot(inputs)`).
-- [ ] Unit tests (`src/lib/storage.test.ts`, mock or in-memory localStorage):
-  - [ ] Round-trip save/load of current inputs.
-  - [ ] Corrupt JSON, wrong version and missing fields fall back to defaults without throwing; one invalid saved entry is dropped and the others are kept.
-  - [ ] Storage throwing (unavailable or full) does not crash and reports unavailable.
-  - [ ] Saved-dough create / rename / overwrite / delete / sort by last used; loading updates last used.
-  - [ ] Summary line format (`Direct · 65% · 4 × 250 g`, `Biga 50% · 65% · 4 × 250 g`).
-- [ ] State tests (`src/lib/state.test.ts`): changing an input updates the result; Poolish → Biga → Poolish and Poolish → Direct → Biga each show that type's own preferment values; editing the form after saving does not change the saved entry.
-- [ ] **Gate 2**: `npm test` all green, `npm run check` clean.
+- [x] `storage.ts` (plain TypeScript, no runes): safe `load` / `save` with a versioned key, the schema check from the Storage spec, and a detected "storage unavailable" mode.
+- [x] Saved-dough operations in `storage.ts` as pure functions on plain arrays: save as new, overwrite, rename, delete, load (updates last used), list sorted by last used, and `summarize(inputs)` for the one-line summary.
+- [x] `state.svelte.ts` (see Stack): inputs in `$state`, result as `$derived(calculateDough(inputs))`, the saved list, the storage-unavailable flag, and a `startAutosave()` function that `App.svelte` calls during init (its `$effect` saves `$state.snapshot(inputs)`).
+- [x] Unit tests (`src/lib/storage.test.ts`, mock or in-memory localStorage):
+  - [x] Round-trip save/load of current inputs.
+  - [x] Corrupt JSON, wrong version and missing fields fall back to defaults without throwing; one invalid saved entry is dropped and the others are kept.
+  - [x] Storage throwing (unavailable or full) does not crash and reports unavailable.
+  - [x] Saved-dough create / rename / overwrite / delete / sort by last used; loading updates last used.
+  - [x] Summary line format (`Direct · 65% · 4 × 250 g`, `Biga 50% · 65% · 4 × 250 g`).
+- [x] State tests (`src/lib/state.test.ts`): changing an input updates the result; Poolish → Biga → Poolish and Poolish → Direct → Biga each show that type's own preferment values; editing the form after saving does not change the saved entry.
+- [x] **Gate 2**: `npm test` all green, `npm run check` clean.
 
 ### Phase 3 — UI components (`src/components/`)
-- [ ] `NumberField.svelte`: label, unit suffix, − / + steppers, `type="text"` + `inputmode`, min / max / step, raw-text editing with `parseNumber`, inline error with `aria-describedby`, 44 px targets, 16 px+ font (see Mobile spec).
-- [ ] `SegmentedControl.svelte` for dough type (keyboard and screen-reader accessible, radio-group semantics).
-- [ ] Input sections: **Batch** (balls, ball weight, residue), **Formula** (hydration, whole wheat, salt, yeast or final-mix yeast, oil, sugar/honey, malt; the extras can sit in a collapsible "More ingredients" section), **Preferment** (shown only for poolish/biga: preferment %, preferment yeast %, read-only hydration 100% / 55%).
-- [ ] Results: Totals, Preferment and Final mix cards per the Output spec; zero rows hidden; notes and errors shown clearly; "—" when inputs are invalid.
-- [ ] Sticky summary bar (see Mobile spec).
-- [ ] Saved doughs panel: save (in-page name field, default name from the summary), list with load / overwrite / rename / delete (in-page confirm), save and overwrite disabled while inputs are invalid, empty state, and the storage-unavailable notice.
-- [ ] "Reset to defaults" button (in-page confirmation; resets the current inputs only, saved doughs are kept).
-- [ ] Global styles: CSS variables, light and dark themes, readable large result numbers, safe-area padding; viewport meta per the Mobile spec.
-- [ ] Component tests (`src/components/*.test.ts` and `src/App.test.ts`, `@testing-library/svelte`; jsdom reports `en-US`, so expect `.` decimals):
-  - [ ] NumberField: steppers change, clamp and round the value; typing `2,8` gives 2.8; an out-of-range value shows the error linked by `aria-describedby`.
-  - [ ] Switching the dough type shows and hides the Preferment section and cards.
-  - [ ] Entering the inputs of worked examples 1 and 2 shows their displayed values.
-  - [ ] Poolish 100% at 65% hydration shows the max-% error, and the results show "—".
-  - [ ] A saved dough is still listed after unmounting and rendering the app again.
-- [ ] Playwright e2e specs in `e2e/` covering FR-01 to FR-21 in the real built app, each attaching screenshots per "Testing and proof". At minimum:
-  - [ ] FR-01, FR-08, FR-09, FR-11: enter worked examples 1, 2 and 3 and assert the displayed values in the Totals, Preferment and Final mix cards; screenshot each.
-  - [ ] FR-02, FR-03, FR-04, FR-05, FR-06, FR-07: change each input and assert the affected result rows change as expected (extras rows appear only when not 0); screenshot each.
-  - [ ] FR-10: example 3 shows the whole-wheat shortfall note. FR-12: an out-of-range value shows the inline error and "—"; poolish 100% at 65% shows the max-% error.
-  - [ ] FR-13 flow: Poolish → Biga → Poolish and Poolish → Direct → Biga keep each type's values (screenshot sequence + video).
-  - [ ] FR-14 and FR-15 flows: autosave survives a reload; save, rename, overwrite, load, delete with confirm, list order after loading, and persistence across a reload (screenshot sequence + video).
-  - [ ] FR-16: seed corrupt localStorage before load (`page.addInitScript`) and the app still works; make storage throw and the "saving is off" notice shows.
-  - [ ] FR-17: reset with confirmation restores defaults and keeps saved doughs (sequence + video).
-  - [ ] FR-18: at 320 × 568 and 375 × 812, `scrollWidth <= innerWidth`, every button and input is at least 44 × 44 px (measure bounding boxes), input font size ≥ 16 px, and scrolling to each control shows it is not covered by the sticky bar (`elementFromPoint` at its centre is the control); screenshot the top, middle and bottom of the page.
-  - [ ] FR-19: type `2,8` into salt and see 2.8 used; tap the steppers past the max and see it clamp (sequence + video).
-  - [ ] FR-20: light and dark screenshots of the same state. FR-21: tab to the dough-type control and change it with the arrow keys; check the label and `aria-describedby` wiring.
-- [ ] **Gate 3**:
-  - [ ] `npm test`, `npm run check`, `npm run build` and `npm run test:e2e` (both projects) all pass, with no console errors or warnings during the e2e runs (fail the test on any `console.error` or `pageerror`).
-  - [ ] Open every screenshot from this phase (read the PNGs) and confirm each one shows what its FR claims: correct numbers, readable layout, nothing cut off or overlapping. Fix anything that looks wrong even if the test passed.
+- [x] `NumberField.svelte`: label, unit suffix, − / + steppers, `type="text"` + `inputmode`, min / max / step, raw-text editing with `parseNumber`, inline error with `aria-describedby`, 44 px targets, 16 px+ font (see Mobile spec).
+- [x] `SegmentedControl.svelte` for dough type (keyboard and screen-reader accessible, radio-group semantics).
+- [x] Input sections: **Batch** (balls, ball weight, residue), **Formula** (hydration, whole wheat, salt, yeast or final-mix yeast, oil, sugar/honey, malt; the extras can sit in a collapsible "More ingredients" section), **Preferment** (shown only for poolish/biga: preferment %, preferment yeast %, read-only hydration 100% / 55%).
+- [x] Results: Totals, Preferment and Final mix cards per the Output spec; zero rows hidden; notes and errors shown clearly; "—" when inputs are invalid.
+- [x] Sticky summary bar (see Mobile spec).
+- [x] Saved doughs panel: save (in-page name field, default name from the summary), list with load / overwrite / rename / delete (in-page confirm), save and overwrite disabled while inputs are invalid, empty state, and the storage-unavailable notice.
+- [x] "Reset to defaults" button (in-page confirmation; resets the current inputs only, saved doughs are kept).
+- [x] Global styles: CSS variables, light and dark themes, readable large result numbers, safe-area padding; viewport meta per the Mobile spec.
+- [x] Component tests (`src/components/*.test.ts` and `src/App.test.ts`, `@testing-library/svelte`; jsdom reports `en-US`, so expect `.` decimals):
+  - [x] NumberField: steppers change, clamp and round the value; typing `2,8` gives 2.8; an out-of-range value shows the error linked by `aria-describedby`.
+  - [x] Switching the dough type shows and hides the Preferment section and cards.
+  - [x] Entering the inputs of worked examples 1 and 2 shows their displayed values.
+  - [x] Poolish 100% at 65% hydration shows the max-% error, and the results show "—".
+  - [x] A saved dough is still listed after unmounting and rendering the app again.
+- [x] Playwright e2e specs in `e2e/` covering FR-01 to FR-21 in the real built app, each attaching screenshots per "Testing and proof". At minimum:
+  - [x] FR-01, FR-08, FR-09, FR-11: enter worked examples 1, 2 and 3 and assert the displayed values in the Totals, Preferment and Final mix cards; screenshot each.
+  - [x] FR-02, FR-03, FR-04, FR-05, FR-06, FR-07: change each input and assert the affected result rows change as expected (extras rows appear only when not 0); screenshot each.
+  - [x] FR-10: example 3 shows the whole-wheat shortfall note. FR-12: an out-of-range value shows the inline error and "—"; poolish 100% at 65% shows the max-% error.
+  - [x] FR-13 flow: Poolish → Biga → Poolish and Poolish → Direct → Biga keep each type's values (screenshot sequence + video).
+  - [x] FR-14 and FR-15 flows: autosave survives a reload; save, rename, overwrite, load, delete with confirm, list order after loading, and persistence across a reload (screenshot sequence + video).
+  - [x] FR-16: seed corrupt localStorage before load (`page.addInitScript`) and the app still works; make storage throw and the "saving is off" notice shows.
+  - [x] FR-17: reset with confirmation restores defaults and keeps saved doughs (sequence + video).
+  - [x] FR-18: at 320 × 568 and 375 × 812, `scrollWidth <= innerWidth`, every button and input is at least 44 × 44 px (measure bounding boxes), input font size ≥ 16 px, and scrolling to each control shows it is not covered by the sticky bar (`elementFromPoint` at its centre is the control); screenshot the top, middle and bottom of the page.
+  - [x] FR-19: type `2,8` into salt and see 2.8 used; tap the steppers past the max and see it clamp (sequence + video).
+  - [x] FR-20: light and dark screenshots of the same state. FR-21: tab to the dough-type control and change it with the arrow keys; check the label and `aria-describedby` wiring.
+- [x] **Gate 3**:
+  - [x] `npm test`, `npm run check`, `npm run build` and `npm run test:e2e` (both projects) all pass, with no console errors or warnings during the e2e runs (fail the test on any `console.error` or `pageerror`).
+  - [x] Open every screenshot from this phase (read the PNGs) and confirm each one shows what its FR claims: correct numbers, readable layout, nothing cut off or overlapping. Fix anything that looks wrong even if the test passed.
 
 ### Phase 4 — Add to Home Screen
-- [ ] `public/manifest.webmanifest` (name, short name, icons 192 and 512, `start_url` and `scope` = `/dough-calculator/`, display `standalone`, theme and background colours). Vite does not rewrite paths inside the manifest, so icon paths must be relative to it or start with `/dough-calculator/`.
-- [ ] App icon drawn as an SVG, with the PNGs rendered from it by a small script (for example `sharp` as a dev dependency): 192, 512 and a 180 px `apple-touch-icon`. Link the manifest and icons in `index.html` and add `theme-color` meta for light and dark.
-- [ ] FR-22 e2e: fetch the manifest and every icon it lists from the preview server (all 200, correct content types), check `index.html` links them under `/dough-calculator/`, and attach a screenshot of the 512 px icon.
-- [ ] **Gate 4**: `npm run build` and `npm run test:e2e` pass; the built `dist/index.html` references the manifest and icons with the `/dough-calculator/` base path.
+- [x] `public/manifest.webmanifest` (name, short name, icons 192 and 512, `start_url` and `scope` = `/dough-calculator/`, display `standalone`, theme and background colours). Vite does not rewrite paths inside the manifest, so icon paths must be relative to it or start with `/dough-calculator/`.
+- [x] App icon drawn as an SVG, with the PNGs rendered from it by a small script (for example `sharp` as a dev dependency): 192, 512 and a 180 px `apple-touch-icon`. Link the manifest and icons in `index.html` and add `theme-color` meta for light and dark.
+- [x] FR-22 e2e: fetch the manifest and every icon it lists from the preview server (all 200, correct content types), check `index.html` links them under `/dough-calculator/`, and attach a screenshot of the 512 px icon.
+- [x] **Gate 4**: `npm run build` and `npm run test:e2e` pass; the built `dist/index.html` references the manifest and icons with the `/dough-calculator/` base path.
 
 ### Phase 5 — Verification report (proof of every FR)
-- [ ] `docs/functional-requirements.json` with FR-01 to FR-23, matching the table in section 1 (FR-23 has `"proof": "post-deploy"`).
-- [ ] Add the Vitest and Playwright JSON reporters (written to `test-results/`), `scripts/verification-report.mjs` and the `npm run verify` script, per "Testing and proof".
-- [ ] Check that the report fails properly: temporarily rename an FR tag in one test, run `npm run verify`, confirm it exits non-zero and shows that FR as a gap, then undo the change.
-- [ ] Run `npm run verify` and commit `docs/VERIFICATION.md` and `docs/verification/`. Link the report from `README.md`.
-- [ ] **Gate 5**: `npm run verify` exits 0; every FR except FR-23 shows ✅ with at least one screenshot, and the flow FRs have a screenshot sequence and a video. Open `docs/VERIFICATION.md` and every image it embeds (read the PNGs) and confirm each one matches its FR. `docs/verification/` is under about 15 MB.
+- [x] `docs/functional-requirements.json` with FR-01 to FR-23, matching the table in section 1 (FR-23 has `"proof": "post-deploy"`).
+- [x] Add the Vitest and Playwright JSON reporters (written to `test-results/`), `scripts/verification-report.mjs` and the `npm run verify` script, per "Testing and proof".
+- [x] Check that the report fails properly: temporarily rename an FR tag in one test, run `npm run verify`, confirm it exits non-zero and shows that FR as a gap, then undo the change.
+- [x] Run `npm run verify` and commit `docs/VERIFICATION.md` and `docs/verification/`. Link the report from `README.md`.
+- [x] **Gate 5**: `npm run verify` exits 0; every FR except FR-23 shows ✅ with at least one screenshot, and the flow FRs have a screenshot sequence and a video. Open `docs/VERIFICATION.md` and every image it embeds (read the PNGs) and confirm each one matches its FR. `docs/verification/` is under about 15 MB.
 
 ### Phase 6 — CI and deploy
-- [ ] `.github/workflows/ci.yml`: on pull request and on push to `main`, run `npm ci`, `npm run check`, `npm test`, `npm run build`, then `npx playwright install --with-deps chromium` and `npm run test:e2e` on Node 22 (`actions/setup-node` with npm cache). Upload `playwright-report/` and `test-results/` as a build artifact on every run (`if: always()`), so the screenshots and videos can be seen for any run.
-- [ ] `.github/workflows/deploy.yml`: on push to `main` and manual dispatch. Build job: `npm ci`, `npm test`, `npm run build`, then `actions/upload-pages-artifact` with `path: dist`. Deploy job: `actions/deploy-pages`, with `permissions: { contents: read, pages: write, id-token: write }`, `environment: { name: github-pages, url: <deploy step's page_url> }` and `concurrency: { group: pages, cancel-in-progress: false }`.
-- [ ] Enable Pages with the GitHub Actions source (needed before the first deploy): `gh api -X POST repos/pizza-chef/dough-calculator/pages -f build_type=workflow`. If it answers 409 (already enabled), run the same call with `-X PUT`.
-- [ ] Push the branch over SSH and open the PR into `main` with `gh pr create --draft`.
-- [ ] **Gate 6**: CI is green on the PR (unit, component and e2e), the artifact with screenshots is uploaded, and `gh api repos/pizza-chef/dough-calculator/pages` shows `"build_type": "workflow"`.
+- [x] `.github/workflows/ci.yml`: on pull request and on push to `main`, run `npm ci`, `npm run check`, `npm test`, `npm run build`, then `npx playwright install --with-deps chromium` and `npm run test:e2e` on Node 22 (`actions/setup-node` with npm cache). Upload `playwright-report/` and `test-results/` as a build artifact on every run (`if: always()`), so the screenshots and videos can be seen for any run.
+- [x] `.github/workflows/deploy.yml`: on push to `main` and manual dispatch. Build job: `npm ci`, `npm test`, `npm run build`, then `actions/upload-pages-artifact` with `path: dist`. Deploy job: `actions/deploy-pages`, with `permissions: { contents: read, pages: write, id-token: write }`, `environment: { name: github-pages, url: <deploy step's page_url> }` and `concurrency: { group: pages, cancel-in-progress: false }`.
+- [x] Enable Pages with the GitHub Actions source (needed before the first deploy): `gh api -X POST repos/pizza-chef/dough-calculator/pages -f build_type=workflow`. If it answers 409 (already enabled), run the same call with `-X PUT`.
+- [x] Push the branch over SSH and open the PR into `main` with `gh pr create --draft`.
+- [x] **Gate 6**: CI is green on the PR (unit, component and e2e), the artifact with screenshots is uploaded, and `gh api repos/pizza-chef/dough-calculator/pages` shows `"build_type": "workflow"`.
 
 ### Phase 7 — Independent review and merge
 The build agent (who wrote the code and opened the PR) **must not review its own PR**. Review is done by a separate review agent that wrote none of the code.
-- [ ] Build agent: PR description lists every FR with its status and links `docs/VERIFICATION.md` (embed a few key screenshots from `docs/verification/` using `raw.githubusercontent.com` links to the branch) and `TASKS.md`. Mark the PR ready for review, then **stop and hand back** for review.
+- [x] Build agent: PR description lists every FR with its status and links `docs/VERIFICATION.md` (embed a few key screenshots from `docs/verification/` using `raw.githubusercontent.com` links to the branch) and `TASKS.md`. Mark the PR ready for review, then **stop and hand back** for review.
 - [ ] Review agent: reviews the full diff against `TASKS.md` (correctness of the dough math, Svelte 5 runes usage, mobile UX, accessibility, tests that actually assert what their FR claims, no gaps hidden in the report). It checks out the branch, runs `npm ci` and `npm run verify` itself, opens the screenshots, and posts its findings on the PR as a `gh pr review --comment` review plus inline comments (no approval possible, see GitHub notes).
 - [ ] Build agent: fixes every finding or answers it on the PR, pushes, re-runs `npm run verify` and commits the regenerated report.
 - [ ] Review agent: re-checks the fixes and posts a final PR comment saying the PR is OK to merge (or lists what is still open; repeat the last two steps until it is clear).
