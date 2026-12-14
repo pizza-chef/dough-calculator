@@ -1,9 +1,11 @@
 // Builds docs/VERIFICATION.md and docs/verification/ from the test results.
 //
-// Inputs: docs/functional-requirements.json, test-results/vitest.json and
-// test-results/playwright.json (written by `npm run verify`).
-// The report is generated, never hand-edited. Exits non-zero when any
-// requirement (other than "post-deploy" ones) is not proven, or any test failed.
+// Inputs: TASKS.md (the spec), docs/functional-requirements.json,
+// test-results/vitest.json and test-results/playwright.json (written by
+// `npm run verify`). The report is generated, never hand-edited. Exits
+// non-zero when any requirement (other than "post-deploy" ones) is not proven
+// on every Playwright project, any test failed or was skipped, or the FR list,
+// flow FRs, post-deploy FRs or Playwright projects differ from TASKS.md.
 import { execFileSync } from 'node:child_process'
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
@@ -11,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PATHS = {
+  tasks: resolve(root, 'TASKS.md'),
   frs: resolve(root, 'docs/functional-requirements.json'),
   vitest: resolve(root, 'test-results/vitest.json'),
   playwright: resolve(root, 'test-results/playwright.json'),
@@ -66,6 +69,62 @@ function nameTags(name) {
 
 const frs = readJson(PATHS.frs, 'The FR list') ?? []
 const frIds = new Set(frs.map((fr) => fr.id))
+
+// ---------------------------------------------------------------------------
+// The spec (TASKS.md) decides which FRs exist, which are multi-step flows,
+// which are proven after deploy and which Playwright projects run, so the
+// JSON cannot switch a rule off.
+// ---------------------------------------------------------------------------
+
+const tasks = existsSync(PATHS.tasks) ? readFileSync(PATHS.tasks, 'utf8') : ''
+if (!tasks) problems.push('TASKS.md not found.')
+const frIdsIn = (text) => text.match(/FR-\d{2}/g) ?? []
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+const listText = (list) => list.join(', ') || 'none'
+
+// "FR-01 … FR-23" in the intro, and the "| FR-xx | … |" rows of the FR table.
+const lastId = /FR-01 … (FR-\d{2})/.exec(tasks)?.[1]
+const expectedIds = lastId
+  ? Array.from({ length: Number(lastId.slice(3)) }, (_, i) => `FR-${String(i + 1).padStart(2, '0')}`)
+  : []
+const specIds = [...tasks.matchAll(/^\| (FR-\d{2}) \|/gm)].map((m) => m[1])
+// "Multi-step flows (FR-13, FR-14, …) also get a numbered screenshot sequence … and a .webm video."
+const specFlows = frIdsIn(/Multi-step flows \(([^)]*)\)/.exec(tasks)?.[1] ?? '').sort()
+// "FR-23 is marked `"proof": "post-deploy"`"
+const specPostDeploy = [...tasks.matchAll(/(FR-\d{2}) is marked `"proof": "post-deploy"`/g)].map((m) => m[1]).sort()
+// "Two projects: `mobile` (…) and `desktop` (…)"
+const specProjects = (/Two projects: `([\w-]+)` \([^)]*\) and `([\w-]+)`/.exec(tasks)?.slice(1) ?? []).sort()
+
+if (tasks) {
+  if (!lastId || specIds.length === 0) problems.push('Could not read the FR list from TASKS.md.')
+  else if (!sameList(specIds, expectedIds)) {
+    problems.push(`The FR table in TASKS.md lists ${listText(specIds)}; expected FR-01 to ${lastId} in order.`)
+  }
+  if (specFlows.length === 0) problems.push('Could not read the multi-step flow FRs from TASKS.md.')
+  if (specPostDeploy.length === 0) problems.push('Could not read the post-deploy FRs from TASKS.md.')
+  if (specProjects.length !== 2) problems.push('Could not read the Playwright projects from TASKS.md.')
+}
+const jsonIds = frs.map((fr) => fr.id)
+if (!sameList(jsonIds, expectedIds)) {
+  const missing = expectedIds.filter((id) => !jsonIds.includes(id))
+  const extra = jsonIds.filter((id) => !expectedIds.includes(id))
+  problems.push(
+    `docs/functional-requirements.json must list FR-01 to ${lastId ?? '?'} in order` +
+      ` (missing: ${listText(missing)}; extra: ${listText(extra)}; found: ${listText(jsonIds)}).`,
+  )
+}
+const jsonFlows = frs.filter((fr) => fr.flow === true).map((fr) => fr.id).sort()
+if (!sameList(jsonFlows, specFlows)) {
+  problems.push(`Flow FRs in docs/functional-requirements.json are ${listText(jsonFlows)}, but TASKS.md lists ${listText(specFlows)}.`)
+}
+const jsonPostDeploy = frs.filter((fr) => fr.proof === 'post-deploy').map((fr) => fr.id).sort()
+if (!sameList(jsonPostDeploy, specPostDeploy)) {
+  problems.push(
+    `Post-deploy FRs in docs/functional-requirements.json are ${listText(jsonPostDeploy)}, but TASKS.md lists ${listText(specPostDeploy)}.`,
+  )
+}
+const isFlow = (fr) => specFlows.includes(fr.id) || fr.flow === true
+const isPostDeploy = (fr) => specPostDeploy.includes(fr.id) && fr.proof === 'post-deploy'
 const vitest = readJson(PATHS.vitest, 'The Vitest JSON results')
 const playwright = readJson(PATHS.playwright, 'The Playwright JSON results')
 
@@ -101,6 +160,10 @@ if (playwright) {
       deviceScaleFactor: Number(project.metadata?.deviceScaleFactor) || 1,
     })
   }
+  const configured = [...projects.keys()].sort()
+  if (specProjects.length === 2 && !sameList(configured, specProjects)) {
+    problems.push(`Playwright projects are ${listText(configured)}, but TASKS.md lists ${listText(specProjects)}.`)
+  }
   for (const error of playwright.errors ?? []) {
     problems.push(`Playwright error: ${(error.message || String(error)).split('\n')[0]}`)
   }
@@ -126,9 +189,12 @@ if (playwright) {
   for (const suite of playwright.suites) walk(suite, [], `e2e/${toPosix(suite.file)}`)
 }
 
+const projectNames = [...projects.keys()]
+
 for (const test of tests) {
   const where = `${test.kind} ${test.file} › ${test.title}${test.project ? ` [${test.project}]` : ''}`
   if (test.status === 'failed') problems.push(`Failing test: ${where}`)
+  if (test.status === 'skipped') problems.push(`Skipped test: ${where}`)
   for (const tag of test.tags) {
     if (!frIds.has(tag)) problems.push(`Unknown requirement ${tag} in ${where}`)
   }
@@ -188,7 +254,7 @@ const report = frs.map((fr) => {
   // Videos: only for flow FRs, from the tests that record that FR's step sequence.
   const videos = []
   const steps = [...shots.keys()].filter((name) => name.startsWith(`${fr.id}-step-`))
-  if (fr.flow) {
+  if (isFlow(fr)) {
     for (const test of passed.filter((t) => t.kind === 'e2e')) {
       const recordsSteps = test.attachments.some((a) => isScreenshot(a) && a.name.startsWith(`${fr.id}-step-`))
       if (!recordsSteps) continue
@@ -200,17 +266,26 @@ const report = frs.map((fr) => {
     }
   }
 
+  // Every requirement needs its proof from each Playwright project (mobile and
+  // desktop), so a test skipped or failing on one project leaves a gap.
   const gaps = []
-  if (fr.proof !== 'post-deploy') {
+  if (!isPostDeploy(fr)) {
     if (passed.length === 0) gaps.push('no passing test')
     if (failed.length > 0) gaps.push(`${failed.length} failing test(s)`)
-    if (shots.size === 0) gaps.push('no screenshot')
-    if (fr.flow && steps.length < 2) gaps.push('no numbered screenshot sequence (FR-xx-step-1, -2, …)')
-    if (fr.flow && videos.length === 0) gaps.push('no video (run with PROOF=1)')
+    for (const project of projectNames) {
+      if (![...shots.values()].some((byProject) => byProject.has(project))) gaps.push(`no screenshot from ${project}`)
+      if (isFlow(fr)) {
+        if (steps.filter((name) => shots.get(name).has(project)).length < 2) {
+          gaps.push(`no numbered screenshot sequence (FR-xx-step-1, -2, …) from ${project}`)
+        }
+        if (!videos.some((v) => v.project === project)) gaps.push(`no video from ${project} (run with PROOF=1)`)
+      }
+    }
+    if (projectNames.length === 0) gaps.push('no Playwright results')
   }
   for (const gap of gaps) problems.push(`${fr.id} is not proven: ${gap}`)
 
-  const status = fr.proof === 'post-deploy' ? 'post-deploy' : gaps.length === 0 ? 'ok' : 'gap'
+  const status = isPostDeploy(fr) ? 'post-deploy' : gaps.length === 0 ? 'ok' : 'gap'
   return { fr, tagged, passed, failed, count, shots, videos, gaps, status }
 })
 
@@ -252,7 +327,6 @@ const dirty = git('status', '--porcelain', '--', '.', ':(exclude)docs/VERIFICATI
 const escapeCell = (text) => String(text).replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const statusIcon = { ok: '✅', gap: '❌', 'post-deploy': '⏳' }
 const kindCount = (kind, status) => tests.filter((t) => t.kind === kind && (!status || t.status === status)).length
-const projectNames = [...projects.keys()]
 
 function image(file, project, alt) {
   const { width } = pngSize(resolve(PATHS.outDir, file))
