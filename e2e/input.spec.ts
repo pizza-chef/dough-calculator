@@ -95,3 +95,36 @@ test.describe('with a Dutch browser', () => {
     await proof('FR-11-FR-19-dutch-decimal-comma', page.getByTestId('totals-card'))
   })
 })
+
+test.describe('with an Arabic (Egypt) browser', () => {
+  test.use({ locale: 'ar-EG' })
+
+  test('FR-11 FR-19 numbers use Latin digits, Backspace leaves a valid number and Arabic digits are understood', async ({
+    page,
+    proof,
+  }) => {
+    await openApp(page)
+    expect(await page.evaluate(() => navigator.language)).toBe('ar-EG')
+    const salt = field(page, 'Salt')
+    const saltTotal = row(page, 'totals-card', 'salt')
+    await expect(salt).toHaveValue('2.8')
+    await expect(saltTotal).toHaveText('16.7 g')
+    await expect(row(page, 'totals-card', 'yeast')).toHaveText('1.78 g')
+
+    // Backspace on "2.8" leaves "2.", which is still 2% salt (no "Enter a number." error).
+    await salt.click()
+    await salt.press('End')
+    await salt.press('Backspace')
+    await expect(salt).toHaveValue('2.')
+    await expect(page.locator('#saltPct-error')).toHaveCount(0)
+    await expect(saltTotal).toHaveText('12.0 g')
+
+    // Digits from an Arabic keyboard with the Arabic decimal separator: ٣٫١ is 3.1.
+    await salt.fill('٣٫١')
+    await expect(saltTotal).toHaveText('18.4 g')
+    await salt.blur()
+    await expect(salt).toHaveValue('3.1')
+    await expect(page.locator('#saltPct-error')).toHaveCount(0)
+    await proof('FR-11-FR-19-arabic-egypt-latin-digits', page.getByTestId('totals-card'))
+  })
+})

@@ -172,12 +172,50 @@ export function setFieldValue(inputs: DoughInputs, key: NumberFieldKey, value: n
 
 const NUMBER_PATTERN = /^[+-]?(\d+(\.\d*)?|\.\d+)$/
 
+/** Code points of "0" in numbering systems whose digits 0–9 are contiguous. */
+const NATIVE_ZEROS = [
+  0x0660, // Arabic-Indic (ar)
+  0x06f0, // Extended Arabic-Indic (fa, ur)
+  0x0966, // Devanagari (hi, mr, ne)
+  0x09e6, // Bengali (bn)
+  0x0a66, // Gurmukhi
+  0x0ae6, // Gujarati
+  0x0b66, // Oriya
+  0x0be6, // Tamil
+  0x0c66, // Telugu
+  0x0ce6, // Kannada
+  0x0d66, // Malayalam
+  0x0e50, // Thai
+  0x0ed0, // Lao
+  0x0f20, // Tibetan
+  0x1040, // Myanmar
+  0x17e0, // Khmer
+  0xff10, // Fullwidth
+]
+
+/** Bidi marks and isolates that right-to-left keyboards and pastes can add. */
+const BIDI_MARKS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g
+
+function toLatinDigits(text: string): string {
+  let out = ''
+  for (const ch of text) {
+    const code = ch.codePointAt(0)!
+    const zero = NATIVE_ZEROS.find((z) => code >= z && code <= z + 9)
+    out += zero === undefined ? ch : String(code - zero)
+  }
+  return out
+}
+
 /**
- * Parses user input. Accepts `,` or `.` as the decimal separator and
- * surrounding spaces. Returns `null` for empty or invalid text.
+ * Parses user input. Accepts `,`, `.` or the Arabic `٫` as the decimal
+ * separator, native digits (Arabic-Indic, Persian, Devanagari, …) and
+ * surrounding spaces. No thousands grouping. Returns `null` for empty or
+ * invalid text.
  */
 export function parseNumber(text: string): number | null {
-  const trimmed = text.trim().replace(',', '.')
+  const trimmed = toLatinDigits(text.replace(BIDI_MARKS, ''))
+    .trim()
+    .replace(/[,\u066b]/, '.')
   if (trimmed === '' || !NUMBER_PATTERN.test(trimmed)) return null
   const value = Number(trimmed)
   return Number.isFinite(value) ? value : null
@@ -480,6 +518,9 @@ function formatter(locale: string | undefined, decimals: number, maxDecimals = d
       minimumFractionDigits: decimals,
       maximumFractionDigits: maxDecimals,
       useGrouping: false,
+      // Latin digits everywhere (ar-EG would otherwise give "١٦٫٧"); the
+      // decimal separator still follows the locale.
+      numberingSystem: 'latn',
     }
     try {
       nf = new Intl.NumberFormat(locale, options)

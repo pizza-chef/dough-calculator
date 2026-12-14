@@ -95,4 +95,21 @@ describe('NumberField', () => {
     expect(screen.queryByText(/Enter a/)).toBeNull()
     expect(input.getAttribute('aria-describedby')).toBe('field-unit field-hint')
   })
+
+  test('FR-19 an Arabic (Egypt) browser gets Latin digits, and Backspace and the steppers keep working', async () => {
+    const { input, plus } = setup({ initial: 2.85, max: 5, locale: 'ar-EG' })
+    expect(input.value).toBe('2.85')
+    // One Backspace leaves "2.8", which must still be read as a number.
+    await fireEvent.input(input, { target: { value: '2.8' } })
+    expect(valueOf()).toBe('2.8')
+    expect(screen.queryByText('Enter a number.')).toBeNull()
+    await fireEvent.click(plus)
+    expect(valueOf()).toBe('2.85')
+    expect(input.value).toBe('2.85')
+    // Digits typed on an Arabic keyboard are understood too.
+    await fireEvent.input(input, { target: { value: '٣٫١' } })
+    expect(valueOf()).toBe('3.1')
+    await fireEvent.blur(input)
+    expect(input.value).toBe('3.1')
+  })
 })

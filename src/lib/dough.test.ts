@@ -7,6 +7,7 @@ import {
   createDefaultInputs,
   describeError,
   formatGrams,
+  formatNumber,
   maxPrefermentPct,
   parseNumber,
   stepValue,
@@ -415,6 +416,27 @@ describe('parseNumber', () => {
     expect(parseNumber('12a')).toBeNull()
     expect(parseNumber('1e3')).toBeNull()
   })
+
+  test('FR-19 accepts native digits (Arabic-Indic, Persian, Devanagari, Bengali) and the Arabic decimal separator', () => {
+    expect(parseNumber('٢٫٨')).toBe(2.8) // ar-EG
+    expect(parseNumber('۲٫۸')).toBe(2.8) // fa
+    expect(parseNumber('२.८')).toBe(2.8) // mr
+    expect(parseNumber('১২')).toBe(12) // bn
+    expect(parseNumber('٦٥')).toBe(65)
+    expect(parseNumber('٢,٨')).toBe(2.8)
+    expect(parseNumber('٢٫')).toBe(2) // half-typed, like "2,"
+    expect(parseNumber('\u200f٢٫٨\u200f')).toBe(2.8) // right-to-left marks around the number
+    expect(parseNumber('٢٬٨٠٠')).toBeNull() // Arabic thousands separator: no grouping accepted
+    expect(parseNumber('٢٫٨٫١')).toBeNull()
+  })
+
+  test('FR-11 FR-19 what formatNumber writes, parseNumber reads back in every locale', () => {
+    for (const locale of ['en-US', 'nl-NL', 'de-DE', 'fr-FR', 'ar-EG', 'ar-SA', 'fa-IR', 'mr-IN', 'bn-BD', 'hi-IN']) {
+      for (const value of [0, 0.05, 0.3, 2.8, 65, 72.5, 250, 2000]) {
+        expect(parseNumber(formatNumber(value, locale)), `${locale} ${value}`).toBe(value)
+      }
+    }
+  })
 })
 
 describe('stepValue', () => {
@@ -467,6 +489,17 @@ describe('formatGrams', () => {
     expect(formatGrams(1234.4, 'en')).toBe('1234')
     expect(formatGrams(1234.4, 'nl')).toBe('1234')
     expect(formatGrams(1.785, 'de')).toBe('1,79')
+  })
+
+  test('FR-11 FR-19 always uses Latin digits, also in locales with native digits (ar, fa, mr, bn)', () => {
+    expect(formatGrams(16.657, 'ar-EG')).toBe('16.7')
+    expect(formatGrams(386.675, 'fa-IR')).toBe('387')
+    expect(formatGrams(1.785, 'mr-IN')).toBe('1.79')
+    expect(formatGrams(1.785, 'bn-BD')).toBe('1.79')
+    expect(formatNumber(2.8, 'ar-EG')).toBe('2.8')
+    expect(formatNumber(0.05, 'fa-IR')).toBe('0.05')
+    expect(formatNumber(65, 'mr-IN')).toBe('65')
+    expect(formatNumber(2.8, 'nl-NL')).toBe('2,8') // the separator still follows the locale
   })
 
   test('FR-11 never shows -0.00 for tiny negative values', () => {
