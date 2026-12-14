@@ -221,9 +221,11 @@ describe('preferment limits', () => {
     expect(describeError(r.errors.prefermentPct!, 'nl')).toContain('Use at most 90,9%.')
   })
 
-  test('FR-08 FR-09 FR-12 the suggested max preferment % always works and +0.1 does not', () => {
+  test('FR-08 FR-09 FR-12 the suggested max preferment % always works and +0.1 does not (every 0.1% hydration)', () => {
     for (const type of ['poolish', 'biga'] as PrefermentType[]) {
-      for (let h = 50; h <= 100; h += 0.5) {
+      // Integer loop so the hydration values are exactly what a user types (50, 50.1, …, 100).
+      for (let tenths = 500; tenths <= 1000; tenths++) {
+        const h = tenths / 10
         const max = maxPrefermentPct(h, type)
         expect(max).toBeLessThanOrEqual(100)
         expect(calculateDough(preferment(type, max, 0.2, { hydrationPct: h })).valid, `${type} ${h}% → ${max}`).toBe(true)
@@ -235,6 +237,18 @@ describe('preferment limits', () => {
     }
     expect(maxPrefermentPct(55, 'biga')).toBe(100)
     expect(maxPrefermentPct(100, 'poolish')).toBe(100)
+  })
+
+  test('FR-08 FR-12 the suggestion is not 0.1 too low at hydrations like 64.1% (floating-point floor)', () => {
+    // 64.1 * 1000 is 64099.99999999999 in floating point, which used to floor to 64.0.
+    expect(maxPrefermentPct(64.1, 'poolish')).toBe(64.1)
+    expect(maxPrefermentPct(64.6, 'poolish')).toBe(64.6)
+    expect(maxPrefermentPct(65.1, 'poolish')).toBe(65.1)
+    expect(calculateDough(preferment('poolish', 64.1, 0.1, { hydrationPct: 64.1 })).valid).toBe(true)
+    const r = calculateDough(preferment('poolish', 100, 0.1, { hydrationPct: 64.1 }))
+    expect(describeError(r.errors.prefermentPct!, 'en')).toBe(
+      'The poolish holds more water than the whole dough at 64.1% hydration. Use at most 64.1%.',
+    )
   })
 
   test('FR-08 FR-12 final-mix water exactly 0 is valid: poolish % = hydration % from 50 to 100%', () => {

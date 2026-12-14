@@ -254,8 +254,9 @@ function finalWaterGrams(flour: number, hydrationPct: number, prefermentPct: num
  * hydration% / preferment hydration, capped at 100 and rounded down to 1 decimal.
  */
 export function maxPrefermentPct(hydrationPct: number, type: PrefermentType): number {
-  // Integer-friendly form of floor((hydration / prefHydration) * 10) / 10.
-  let max = Math.min(100, Math.floor((hydrationPct * 1000) / PREFERMENT_HYDRATION[type]) / 10)
+  // floor((hydration / prefHydration) * 10) / 10 on integers: hydration × 1000 is
+  // rounded first because, for example, 64.1 × 1000 is 64099.99999999999.
+  let max = Math.min(100, Math.floor(Math.round(hydrationPct * 1000) / PREFERMENT_HYDRATION[type]) / 10)
   // Guard against floating-point surprises: the suggestion must always work.
   while (max > 0 && finalWaterGrams(1000, hydrationPct, max, type) < 0) {
     max = Math.round((max - 0.1) * 10) / 10
