@@ -171,6 +171,32 @@ test.describe('preferment flour and errors', () => {
     await proof('FR-10-biga-50-uses-white-flour-only', page.locator('#results'))
   })
 
+  test('FR-05 FR-10 flour sub-rows that would be 0.00 g are hidden, and 100% whole wheat gets its own note', async ({
+    page,
+    proof,
+  }) => {
+    // Biga 90% with 20% whole wheat: the biga takes all the white flour.
+    await chooseType(page, 'Biga')
+    await setField(page, 'Preferment flour', '90')
+    await setField(page, 'Whole wheat', '20')
+    await expect(row(page, 'final-mix-card', 'flour')).toHaveText('59.5 g')
+    await expect(row(page, 'final-mix-card', 'whole-wheat')).toHaveText('59.5 g')
+    await expect(row(page, 'final-mix-card', 'white-flour')).toHaveCount(0)
+    await expect(card(page, 'final-mix-card')).not.toContainText('0.00')
+    await proof('FR-10-biga-90-final-mix-has-no-white-flour-row', card(page, 'final-mix-card'))
+
+    // 100% whole wheat: no white flour row anywhere, and the note says there is none.
+    await setField(page, 'Whole wheat', '100')
+    const note = page.getByTestId('note-prefermentUsesWholeWheat')
+    await expect(note).toHaveText('There is no white flour in this dough, so the biga uses whole wheat flour only.')
+    for (const id of ['totals-card', 'preferment-card', 'final-mix-card'] as const) {
+      await expect(row(page, id, 'white-flour')).toHaveCount(0)
+      await expect(card(page, id)).not.toContainText('0.00')
+    }
+    await expect(row(page, 'totals-card', 'whole-wheat')).toHaveText('595 g')
+    await proof('FR-05-FR-10-100-percent-whole-wheat-no-white-flour-rows', page.locator('#results'))
+  })
+
   test('FR-12 an out-of-range value shows an inline error and the results show —', async ({ page, proof }) => {
     await setField(page, 'Hydration', '120')
     const input = field(page, 'Hydration')

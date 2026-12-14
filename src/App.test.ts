@@ -217,4 +217,34 @@ describe('App', () => {
     expect(stored.current.hydrationPct).toBe(70)
     expect(stored.saved.map((d: { name: string }) => d.name)).toEqual(['Other tab'])
   })
+
+  test('FR-05 FR-10 a flour sub-row that would be 0.00 g is hidden (biga 90% with 20% whole wheat)', async () => {
+    renderApp()
+    await chooseType('Biga')
+    await setField(/^Preferment flour/, '90')
+    await setField(/^Whole wheat/, '20')
+    // Final mix: the biga took all the white flour, so only whole wheat is left.
+    expect(row('final-mix-card', 'flour')).toBe('59.5 g')
+    expect(row('final-mix-card', 'white-flour')).toBeNull()
+    expect(row('final-mix-card', 'whole-wheat')).toBe('59.5 g')
+    // The totals and the biga still show both kinds.
+    expect(row('totals-card', 'white-flour')).toBe('476 g')
+    expect(row('preferment-card', 'white-flour')).toBe('476 g')
+    expect(row('preferment-card', 'whole-wheat')).toBe('59.5 g')
+    expect(screen.getByTestId('final-mix-card').textContent).not.toContain('0.00')
+  })
+
+  test('FR-05 FR-10 at 100% whole wheat no card shows a white flour row and the note says why', async () => {
+    renderApp()
+    await chooseType('Poolish')
+    await setField(/^Whole wheat/, '100')
+    for (const card of ['totals-card', 'preferment-card', 'final-mix-card']) {
+      expect(row(card, 'white-flour'), card).toBeNull()
+      expect(row(card, 'whole-wheat'), card).toBe(row(card, 'flour'))
+      expect(screen.getByTestId(card).textContent, card).not.toContain('0.00')
+    }
+    expect(screen.getByTestId('note-prefermentUsesWholeWheat').textContent).toBe(
+      'There is no white flour in this dough, so the poolish uses whole wheat flour only.',
+    )
+  })
 })

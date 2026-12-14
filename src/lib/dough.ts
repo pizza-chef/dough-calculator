@@ -467,7 +467,10 @@ export function calculateDough(inputs: DoughInputs): DoughResult {
     pfWholeWheat = shortfall
     notes.push({
       code: 'prefermentUsesWholeWheat',
-      message: `There is not enough white flour for the ${type}, so it also uses whole wheat flour.`,
+      message:
+        totals.whiteFlour > GRAM_TOLERANCE
+          ? `There is not enough white flour for the ${type}, so it also uses whole wheat flour.`
+          : `There is no white flour in this dough, so the ${type} uses whole wheat flour only.`,
     })
   }
   const pfWater = pfFlour * (PREFERMENT_HYDRATION[type] / 100)

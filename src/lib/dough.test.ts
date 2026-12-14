@@ -98,6 +98,24 @@ describe('worked examples', () => {
     expect(ingredientSum(r)).toBeCloseTo(1000, 9)
     expect(fm.total).toBeCloseTo(1000, 9)
     expect(r.notes.map((n) => n.code)).toEqual(['prefermentUsesWholeWheat'])
+    expect(r.notes[0].message).toBe('There is not enough white flour for the biga, so it also uses whole wheat flour.')
+  })
+
+  test('FR-10 at 100% whole wheat the note says there is no white flour (not "also uses")', () => {
+    for (const type of ['poolish', 'biga'] as PrefermentType[]) {
+      const r = calculateDough(preferment(type, 30, 0.1, { wholeWheatPct: 100 }))
+      expect(r.valid).toBe(true)
+      expect(r.totals!.whiteFlour).toBe(0)
+      expect(r.preferment!.whiteFlour).toBe(0)
+      expect(r.preferment!.wholeWheatFlour).toBe(r.preferment!.flour)
+      expect(r.finalMix!.whiteFlour).toBe(0)
+      expect(r.notes).toEqual([
+        {
+          code: 'prefermentUsesWholeWheat',
+          message: `There is no white flour in this dough, so the ${type} uses whole wheat flour only.`,
+        },
+      ])
+    }
   })
 })
 

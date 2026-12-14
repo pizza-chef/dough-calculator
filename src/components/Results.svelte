@@ -37,10 +37,14 @@
     { key: 'total', label: 'Total dough', grams: null, total: true },
   ]
 
+  /** False for 0 and for amounts that would show as "0.00 g" (rows that are 0 are hidden). */
+  const shown = (grams: number) => Math.round(grams * 100) > 0
+
+  /** Flour, split into white / whole wheat sub-rows when there is whole wheat; a sub-row that is 0 is hidden. */
   function flourRows(flour: number, white: number, wholeWheat: number): Row[] {
     const rows: Row[] = [{ key: 'flour', label: 'Flour', grams: flour }]
-    if (wholeWheat > 0) {
-      rows.push({ key: 'white-flour', label: 'White flour', grams: white, sub: true })
+    if (shown(wholeWheat)) {
+      if (shown(white)) rows.push({ key: 'white-flour', label: 'White flour', grams: white, sub: true })
       rows.push({ key: 'whole-wheat', label: 'Whole wheat flour', grams: wholeWheat, sub: true })
     }
     return rows
@@ -48,9 +52,9 @@
 
   function extraRows(oil: number, sugar: number, malt: number): Row[] {
     const rows: Row[] = []
-    if (oil > 0) rows.push({ key: 'oil', label: 'Oil', grams: oil })
-    if (sugar > 0) rows.push({ key: 'sugar', label: 'Sugar / honey', grams: sugar })
-    if (malt > 0) rows.push({ key: 'malt', label: 'Diastatic malt', grams: malt })
+    if (shown(oil)) rows.push({ key: 'oil', label: 'Oil', grams: oil })
+    if (shown(sugar)) rows.push({ key: 'sugar', label: 'Sugar / honey', grams: sugar })
+    if (shown(malt)) rows.push({ key: 'malt', label: 'Diastatic malt', grams: malt })
     return rows
   }
 
@@ -97,10 +101,10 @@
       ]
     }
     const rows: Row[] = [{ key: 'preferment', label: `${prefLabel} (all of it)`, grams: f.preferment }]
-    if (f.flour > 0) rows.push(...flourRows(f.flour, f.whiteFlour, f.wholeWheatFlour))
-    if (f.water > 0) rows.push({ key: 'water', label: 'Water', grams: f.water })
-    if (f.salt > 0) rows.push({ key: 'salt', label: 'Salt', grams: f.salt })
-    if (f.yeast > 0) rows.push({ key: 'yeast', label: 'Yeast (IDY)', grams: f.yeast })
+    if (shown(f.flour)) rows.push(...flourRows(f.flour, f.whiteFlour, f.wholeWheatFlour))
+    if (shown(f.water)) rows.push({ key: 'water', label: 'Water', grams: f.water })
+    if (shown(f.salt)) rows.push({ key: 'salt', label: 'Salt', grams: f.salt })
+    if (shown(f.yeast)) rows.push({ key: 'yeast', label: 'Yeast (IDY)', grams: f.yeast })
     rows.push(...extraRows(f.oil, f.sugar, f.malt))
     rows.push({ key: 'total', label: 'Total', grams: f.total, total: true })
     return rows
