@@ -7,9 +7,11 @@
     describeError,
     getFieldValue,
     isPreferment,
+    type DoughInputs,
     type DoughType,
     type NumberFieldKey,
   } from '../lib/dough'
+  import { untrack } from 'svelte'
   import type { DoughState } from '../lib/state.svelte'
   import NumberField from './NumberField.svelte'
   import SegmentedControl from './SegmentedControl.svelte'
@@ -26,11 +28,21 @@
   const prefType = $derived(isPreferment(doughType) ? doughType : null)
   const errors = $derived(appState.result.errors)
 
-  const EXTRAS: NumberFieldKey[] = ['oilPct', 'sugarPct', 'maltPct']
+  const EXTRAS = ['oilPct', 'sugarPct', 'maltPct'] as const
+  const usesExtras = (inputs: DoughInputs) => EXTRAS.some((key) => (inputs[key] ?? 0) !== 0)
   // "More ingredients" starts open when an extra is in use, and opens by itself on an error.
-  let moreOpen = $state(EXTRAS.some((key) => (appState.inputs[key as 'oilPct'] ?? 0) !== 0))
+  let moreOpen = $state(untrack(() => usesExtras(appState.inputs)))
   $effect(() => {
     if (EXTRAS.some((key) => errors[key])) moreOpen = true
+  })
+  // Loading a saved dough (or a reset) replaces the inputs object: open the
+  // section when the new inputs use an extra, so its field is not hidden.
+  // Only the object itself is tracked, so typing 0 in an open field keeps it open.
+  $effect(() => {
+    const inputs = appState.inputs
+    untrack(() => {
+      if (usesExtras(inputs)) moreOpen = true
+    })
   })
 
   const HINTS: Partial<Record<NumberFieldKey, string>> = {

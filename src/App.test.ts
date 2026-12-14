@@ -247,4 +247,20 @@ describe('App', () => {
       'There is no white flour in this dough, so the poolish uses whole wheat flour only.',
     )
   })
+
+  test('FR-07 FR-15 loading a saved dough with an extra opens "More ingredients" and shows its field', async () => {
+    const storage = new MemoryStorage()
+    const earlier = new DoughState(storage)
+    earlier.setField('oilPct', 3)
+    earlier.saveAs('Oily')
+    earlier.reset()
+    renderApp(storage)
+    const details = document.querySelector('details.more') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    await fireEvent.click(screen.getByRole('button', { name: 'Load Oily' }))
+    await tick()
+    expect(details.open).toBe(true)
+    expect(input(/^Oil/).value).toBe('3')
+    expect(row('totals-card', 'oil')).not.toBeNull()
+  })
 })
