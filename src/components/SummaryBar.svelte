@@ -25,7 +25,9 @@
       {#each items as item (item.key)}
         <div class="item" data-item={item.key}>
           <dt>{item.label}</dt>
-          <dd>{item.grams === null ? '—' : `${formatGrams(item.grams, locale)} g`}</dd>
+          <dd>
+            {#if item.grams === null}—{:else}{formatGrams(item.grams, locale)}<span class="unit">{' g'}</span>{/if}
+          </dd>
         </div>
       {/each}
     </dl>
@@ -75,14 +77,21 @@
     color: var(--muted);
   }
 
+  /* Never clipped: a cut-off "1189…" would read like a wrong number. The
+     largest possible totals (6 digits, 100 × 2000 g) fit a 320 px screen with
+     the smaller font and unit (checked in e2e/mobile.spec.ts). */
   dd {
     margin: 0;
-    font-size: 1rem;
+    font-size: clamp(0.8125rem, 4vw, 1rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+
+  .unit {
+    font-size: 0.8125em;
+    font-weight: 600;
+    color: var(--muted);
   }
 
   .go {

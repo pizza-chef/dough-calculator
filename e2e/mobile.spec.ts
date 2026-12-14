@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts'
-import { chooseType, openApp, openMoreIngredients, saveDough } from './helpers.ts'
+import { chooseType, openApp, openMoreIngredients, saveDough, setField } from './helpers.ts'
 
 const SIZES = [
   { width: 320, height: 568 },
@@ -103,3 +103,43 @@ for (const size of SIZES) {
     await proof(`FR-18-${label}-bottom`, page)
   })
 }
+
+test('FR-18 the summary bar shows 6-digit totals in full at 320 px (100 × 2000 g, 10% residue)', async ({
+  page,
+  proof,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openApp(page)
+  await setField(page, 'Number of dough balls', '100')
+  await setField(page, 'Dough ball weight', '2000')
+  await setField(page, 'Bowl residue', '10')
+  const bar = page.getByTestId('summary-bar')
+  const cases = [
+    { hydration: '50', values: ['143697 g', '71848 g', '4024 g', '431 g'] },
+    { hydration: '100', values: ['108321 g', '108321 g', '3033 g', '325 g'] },
+  ]
+  for (const { hydration, values } of cases) {
+    await setField(page, 'Hydration', hydration)
+    await expect(bar.locator('dd')).toHaveText(values)
+    // Nothing is clipped or spills into the next column: the text fits inside its own cell.
+    const overflow = await bar.locator('dd').evaluateAll((cells) =>
+      cells
+        .map((dd) => {
+          const range = document.createRange()
+          range.selectNodeContents(dd)
+          const text = range.getBoundingClientRect()
+          const cell = dd.getBoundingClientRect()
+          return {
+            text: dd.textContent,
+            scroll: dd.scrollWidth,
+            client: dd.clientWidth,
+            fits: text.left >= cell.left - 0.5 && text.right <= cell.right + 0.5,
+          }
+        })
+        .filter((c) => c.scroll > c.client || !c.fits),
+    )
+    expect(overflow, 'summary bar values wider than their column').toEqual([])
+    await expect(bar).not.toContainText('…')
+    await proof(`FR-18-320-summary-bar-6-digit-totals-${hydration}-percent`, bar)
+  }
+})
