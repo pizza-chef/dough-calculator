@@ -306,11 +306,12 @@ Same rules as before: a test gate, FR-tagged tests with screenshots, and an inde
     - when `EXPECTED_SHA` is set, the live `build-sha` meta equals it.
   - Vitest and the normal `npm run test:e2e` must not pick up `e2e-live/`.
   - *(Done: 7 tests per project against the live `main`, all passing (14/14), plus the SHA test when `EXPECTED_SHA` is set: 16/16 against a local preview with the right SHA; a wrong SHA fails. The projects moved to `playwright.projects.ts`, shared by both configs. 3 config unit tests. The existing-site screenshot shows the response, not that site's content.)*
-- [ ] **Report**: `scripts/verification-report.mjs` also reads `test-results/live-results.json` when it exists.
+- [x] **Report**: `scripts/verification-report.mjs` also reads `test-results/live-results.json` when it exists.
   - FR-23 is ✅ only when its live tests all pass, with screenshots from both projects; the report shows the live URL, the run time and the live build SHA.
   - Without live results it stays ⏳ and `npm run verify` still exits 0. With failing live results it shows ❌ and exits 1.
   - Add `npm run verify:all` (live checks, then `npm run verify`).
   - FR-23 keeps `"proof": "post-deploy"`.
+  - *(Done: `npm run verify:all` = `scripts/verify.mjs --live`, which runs `npm run verify:live` first; stale live results are removed at the start of every verify run. The report also flags live tests that run in Vitest or the local e2e run, and live tests without the FR-23 tag. 6 report tests run the script on synthetic results via `VERIFY_REPORT_ROOT`. Checked: `npm run verify` gives 22 of 22 with FR-23 ⏳ (exit 0); `npm run verify:all` gives 23 of 23 (exit 0).)*
 - [ ] **Deploy workflow**: add a third job, `smoke`, that runs after `deploy`:
   - `npm ci`, `npx playwright install --with-deps chromium`, then `npm run verify:live` with `LIVE_URL` set to the deploy step's `page_url` and `EXPECTED_SHA` set to `${{ github.sha }}`;
   - upload `test-results/` and `playwright-report/` as an artifact (`if: always()`).
