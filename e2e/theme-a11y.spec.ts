@@ -86,3 +86,49 @@ test('FR-21 every input has a visible label and errors are linked with aria-desc
   await setField(page, 'Preferment flour', '0')
   await expect(field(page, 'Preferment flour')).toHaveAccessibleDescription(/Enter a value from 1 to 100\./)
 })
+
+test('FR-15 FR-21 keyboard: saved-dough actions never drop the focus to the page', async ({ page, proof }) => {
+  await openApp(page)
+  const panel = page.getByTestId('saved-doughs')
+  const button = (name: string) => panel.getByRole('button', { name, exact: true })
+  const saveWithKeyboard = async (name: string) => {
+    await button('Save current dough').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel('Name', { exact: true })).toBeFocused()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type(name)
+    await page.keyboard.press('Enter')
+    await expect(panel.locator('.name', { hasText: name })).toBeVisible()
+  }
+
+  // Save with Enter: focus returns to "Save current dough".
+  await saveWithKeyboard('Keyboard dough')
+  await expect(button('Save current dough')).toBeFocused()
+  await saveWithKeyboard('Second dough')
+  await expect(button('Save current dough')).toBeFocused()
+
+  // Load moves the dough to the top; the Load button keeps the focus.
+  await button('Load Keyboard dough').focus()
+  await page.keyboard.press('Enter')
+  await expect(panel.locator('[data-testid="saved-entry"] .name').first()).toHaveText('Keyboard dough')
+  await expect(button('Load Keyboard dough')).toBeFocused()
+
+  // Rename with Enter: focus returns to that dough's Rename button.
+  await button('Rename Second dough').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('New name')).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('Renamed dough')
+  await page.keyboard.press('Enter')
+  await expect(button('Rename Renamed dough')).toBeFocused()
+
+  // Delete: the confirmation gets the focus, and after deleting the next dough's Load button.
+  await button('Delete Keyboard dough').focus()
+  await page.keyboard.press('Enter')
+  await expect(button('Delete')).toBeFocused()
+  await proof('FR-15-FR-21-keyboard-delete-confirmation-focused', panel)
+  await page.keyboard.press('Enter')
+  await expect(panel.locator('[data-testid="saved-entry"] .name')).toHaveText(['Renamed dough'])
+  await expect(button('Load Renamed dough')).toBeFocused()
+  await proof('FR-15-FR-21-keyboard-focus-on-next-dough-after-delete', panel)
+})

@@ -263,4 +263,110 @@ describe('App', () => {
     expect(input(/^Oil/).value).toBe('3')
     expect(row('totals-card', 'oil')).not.toBeNull()
   })
+
+  describe('saved doughs keep the keyboard focus', () => {
+    const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+    const focused = () => {
+      const el = document.activeElement as HTMLElement | null
+      if (!el || el === document.body) return '<body>'
+      return el.getAttribute('aria-label') ?? el.textContent?.trim() ?? null
+    }
+
+    async function save(name: string) {
+      await fireEvent.click(button('Save current dough'))
+      await fireEvent.input(input(/^Name/), { target: { value: name } })
+      await fireEvent.submit(input(/^Name/).closest('form')!)
+      await tick()
+    }
+
+    test('FR-15 FR-21 after Save (Enter) and Cancel, focus returns to "Save current dough"', async () => {
+      renderApp()
+      await save('First')
+      expect(focused()).toBe('Save current dough')
+      await fireEvent.click(button('Save current dough'))
+      await tick()
+      expect(document.activeElement).toBe(input(/^Name/))
+      await fireEvent.click(button('Cancel'))
+      await tick()
+      expect(focused()).toBe('Save current dough')
+    })
+
+    test('FR-15 FR-21 after Rename (save or cancel), focus returns to that dough’s Rename button', async () => {
+      renderApp()
+      await save('Old name')
+      await fireEvent.click(button('Rename Old name'))
+      await tick()
+      await fireEvent.input(input(/^New name/), { target: { value: 'New name' } })
+      await fireEvent.submit(input(/^New name/).closest('form')!)
+      await tick()
+      expect(focused()).toBe('Rename New name')
+      await fireEvent.click(button('Rename New name'))
+      await tick()
+      await fireEvent.click(button('Cancel'))
+      await tick()
+      expect(focused()).toBe('Rename New name')
+    })
+
+    test('FR-15 FR-21 Delete: focus moves into the confirmation, back on Cancel, and to the next dough after deleting', async () => {
+      const { appState } = renderApp()
+      await save('A')
+      await save('B')
+      await save('C') // listed C, B, A
+      await fireEvent.click(button('Delete B'))
+      await tick()
+      expect(focused()).toBe('Delete') // the confirm button
+      await fireEvent.click(button('Cancel'))
+      await tick()
+      expect(focused()).toBe('Delete B')
+      await fireEvent.click(button('Delete B'))
+      await tick()
+      await fireEvent.click(button('Delete'))
+      await tick()
+      expect(appState.saved.map((d) => d.name).sort()).toEqual(['A', 'C'])
+      expect(focused()).toBe('Load A') // the next dough in the list
+      // Deleting the last dough in the list moves to the one before it.
+      await fireEvent.click(button('Delete A'))
+      await tick()
+      await fireEvent.click(button('Delete'))
+      await tick()
+      expect(focused()).toBe('Load C')
+      // Deleting the only dough moves to "Save current dough", or to the heading while saving is disabled.
+      await save('D')
+      await setField(/^Hydration/, '200')
+      await fireEvent.click(button('Delete C'))
+      await tick()
+      await fireEvent.click(button('Delete'))
+      await tick()
+      expect(focused()).toBe('Load D')
+      await fireEvent.click(button('Delete D'))
+      await tick()
+      await fireEvent.click(button('Delete'))
+      await tick()
+      expect(button('Save current dough').disabled).toBe(true)
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saved doughs' }))
+      await setField(/^Hydration/, '65')
+      await save('E')
+      await fireEvent.click(button('Delete E'))
+      await tick()
+      await fireEvent.click(button('Delete'))
+      await tick()
+      expect(focused()).toBe('Save current dough')
+    })
+
+    test('FR-15 FR-21 Load and Overwrite keep the focus on the pressed button when the dough moves to the top', async () => {
+      renderApp()
+      await save('Older')
+      await save('Newer')
+      button('Load Older').focus()
+      await fireEvent.click(button('Load Older'))
+      await tick()
+      expect(screen.getAllByTestId('saved-entry')[0].textContent).toContain('Older')
+      expect(focused()).toBe('Load Older')
+      button('Overwrite Newer').focus()
+      await fireEvent.click(button('Overwrite Newer'))
+      await tick()
+      expect(screen.getAllByTestId('saved-entry')[0].textContent).toContain('Newer')
+      expect(focused()).toBe('Overwrite Newer')
+    })
+  })
 })

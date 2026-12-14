@@ -19,9 +19,39 @@
 
   let saveInput = $state<HTMLInputElement>()
   let renameInput = $state<HTMLInputElement>()
+  let section = $state<HTMLElement>()
 
   const canSave = $derived(appState.canSave)
   const list = $derived(appState.savedByLastUsed)
+
+  // Keyboard focus: the button that was pressed often disappears (a form or
+  // confirmation replaces it, or the entry is deleted), and a moved entry can
+  // lose it too. After each action focus goes to a sensible place instead of
+  // falling back to <body>.
+  type Target = { action: string; id?: string }
+
+  function find(target: Target): HTMLElement | null {
+    if (!section) return null
+    let scope: ParentNode = section
+    if (target.id !== undefined) {
+      const entry = [...section.querySelectorAll<HTMLElement>('[data-id]')].find((el) => el.dataset.id === target.id)
+      if (!entry) return null
+      scope = entry
+    }
+    return scope.querySelector<HTMLElement>(`[data-action="${target.action}"]`)
+  }
+
+  /** After the DOM update, focuses the first target that exists and is enabled (else the heading). */
+  async function focusAfterUpdate(...targets: Target[]) {
+    await tick()
+    for (const target of [...targets, { action: 'heading' }]) {
+      const el = find(target)
+      if (el && !(el as HTMLButtonElement).disabled) {
+        el.focus()
+        return
+      }
+    }
+  }
 
   async function openSave() {
     saveName = summarize(appState.inputs, locale)
@@ -38,17 +68,25 @@
     if (appState.saveAs(name)) {
       status = `Saved “${name}”.`
       saving = false
+      focusAfterUpdate({ action: 'open-save' })
     }
+  }
+
+  function cancelSave() {
+    saving = false
+    focusAfterUpdate({ action: 'open-save' })
   }
 
   function overwrite(dough: SavedDough) {
     appState.overwrite(dough.id)
     status = `Updated “${dough.name}” with the current inputs.`
+    focusAfterUpdate({ action: 'overwrite', id: dough.id })
   }
 
   function load(dough: SavedDough) {
     appState.load(dough.id)
     status = `Loaded “${dough.name}”.`
+    focusAfterUpdate({ action: 'load', id: dough.id })
   }
 
   async function startRename(dough: SavedDough) {
@@ -67,17 +105,38 @@
     appState.rename(dough.id, name)
     renamingId = null
     status = `Renamed to “${name}”.`
+    focusAfterUpdate({ action: 'rename', id: dough.id })
+  }
+
+  function cancelRename(dough: SavedDough) {
+    renamingId = null
+    focusAfterUpdate({ action: 'rename', id: dough.id })
+  }
+
+  function askDelete(dough: SavedDough) {
+    renamingId = null
+    confirmDeleteId = dough.id
+    focusAfterUpdate({ action: 'confirm-delete', id: dough.id })
+  }
+
+  function cancelDelete(dough: SavedDough) {
+    confirmDeleteId = null
+    focusAfterUpdate({ action: 'delete', id: dough.id })
   }
 
   function confirmDelete(dough: SavedDough) {
+    // The next dough in the list (or the one before it) gets the focus.
+    const index = list.findIndex((d) => d.id === dough.id)
+    const neighbour = list[index + 1] ?? list[index - 1]
     appState.remove(dough.id)
     confirmDeleteId = null
     status = `Deleted “${dough.name}”.`
+    focusAfterUpdate(...(neighbour ? [{ action: 'load', id: neighbour.id }] : []), { action: 'open-save' })
   }
 </script>
 
-<section class="card" aria-labelledby="saved-title" data-testid="saved-doughs">
-  <h2 id="saved-title">Saved doughs</h2>
+<section class="card" aria-labelledby="saved-title" data-testid="saved-doughs" bind:this={section}>
+  <h2 id="saved-title" tabindex="-1" data-action="heading">Saved doughs</h2>
 
   {#if !appState.storageAvailable}
     <p class="notice" role="status" data-testid="storage-notice">
@@ -100,7 +159,7 @@
       />
       <div class="actions">
         <button type="submit" class="primary" disabled={!canSave}>Save</button>
-        <button type="button" onclick={() => (saving = false)}>Cancel</button>
+        <button type="button" onclick={cancelSave}>Cancel</button>
       </div>
     </form>
   {:else}
@@ -109,6 +168,7 @@
       class="primary wide"
       disabled={!canSave}
       aria-describedby={canSave ? undefined : 'save-disabled'}
+      data-action="open-save"
       onclick={openSave}>Save current dough</button
     >
   {/if}
@@ -123,7 +183,7 @@
   {:else}
     <ul class="list" aria-label="Saved doughs, most recently used first">
       {#each list as dough (dough.id)}
-        <li class="entry" data-testid="saved-entry">
+        <li class="entry" data-testid="saved-entry" data-id={dough.id}>
           {#if renamingId === dough.id}
             <form class="rename-form" onsubmit={(e) => submitRename(e, dough)}>
               <label for="rename-{dough.id}">New name</label>
@@ -137,7 +197,7 @@
               />
               <div class="actions">
                 <button type="submit" class="primary" disabled={!renameText.trim()}>Save name</button>
-                <button type="button" onclick={() => (renamingId = null)}>Cancel</button>
+                <button type="button" onclick={() => cancelRename(dough)}>Cancel</button>
               </div>
             </form>
           {:else}
@@ -147,33 +207,41 @@
               <div class="confirm" role="group" aria-label="Confirm delete">
                 <p>Delete “{dough.name}”? This cannot be undone.</p>
                 <div class="actions">
-                  <button type="button" class="danger" onclick={() => confirmDelete(dough)}>Delete</button>
-                  <button type="button" onclick={() => (confirmDeleteId = null)}>Cancel</button>
+                  <button type="button" class="danger" data-action="confirm-delete" onclick={() => confirmDelete(dough)}
+                    >Delete</button
+                  >
+                  <button type="button" onclick={() => cancelDelete(dough)}>Cancel</button>
                 </div>
               </div>
             {:else}
               <!-- The aria-labels start with the visible text and add the dough's name. -->
               <div class="actions">
-                <button type="button" class="primary" aria-label={`Load ${dough.name}`} onclick={() => load(dough)}
-                  >Load</button
+                <button
+                  type="button"
+                  class="primary"
+                  aria-label={`Load ${dough.name}`}
+                  data-action="load"
+                  onclick={() => load(dough)}>Load</button
                 >
                 <button
                   type="button"
                   disabled={!canSave}
                   aria-label={`Overwrite ${dough.name}`}
+                  data-action="overwrite"
                   onclick={() => overwrite(dough)}>Overwrite</button
                 >
-                <button type="button" aria-label={`Rename ${dough.name}`} onclick={() => startRename(dough)}
-                  >Rename</button
+                <button
+                  type="button"
+                  aria-label={`Rename ${dough.name}`}
+                  data-action="rename"
+                  onclick={() => startRename(dough)}>Rename</button
                 >
                 <button
                   type="button"
                   class="danger-outline"
                   aria-label={`Delete ${dough.name}`}
-                  onclick={() => {
-                    renamingId = null
-                    confirmDeleteId = dough.id
-                  }}>Delete</button
+                  data-action="delete"
+                  onclick={() => askDelete(dough)}>Delete</button
                 >
               </div>
             {/if}
