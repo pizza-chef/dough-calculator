@@ -60,7 +60,9 @@
   .items {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Equal columns while the values fit; a long value (6-digit flour) takes
+       room from the short ones instead of being cut off. */
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
     gap: 0.25rem;
     margin: 0;
   }
@@ -78,11 +80,12 @@
   }
 
   /* Never clipped: a cut-off "1189…" would read like a wrong number. The
-     largest possible totals (6 digits, 100 × 2000 g) fit a 320 px screen with
-     the smaller font and unit (checked in e2e/mobile.spec.ts). */
+     widest possible totals (6-digit flour and water, 4-digit salt and yeast)
+     fit a 320 px screen with this font size and the smaller unit, also with
+     wide fonts such as DejaVu Sans or Verdana (checked in e2e/mobile.spec.ts). */
   dd {
     margin: 0;
-    font-size: clamp(0.8125rem, 4vw, 1rem);
+    font-size: clamp(0.75rem, 3.75vw, 1rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

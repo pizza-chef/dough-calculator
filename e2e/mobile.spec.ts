@@ -104,7 +104,7 @@ for (const size of SIZES) {
   })
 }
 
-test('FR-18 the summary bar shows 6-digit totals in full at 320 px (100 × 2000 g, 10% residue)', async ({
+test('FR-18 the summary bar shows the largest possible totals in full at 320 px (100 × 2000 g, 10% residue)', async ({
   page,
   proof,
 }) => {
@@ -114,12 +114,16 @@ test('FR-18 the summary bar shows 6-digit totals in full at 320 px (100 × 2000 
   await setField(page, 'Dough ball weight', '2000')
   await setField(page, 'Bowl residue', '10')
   const bar = page.getByTestId('summary-bar')
+  // The largest flour (50% hydration), and the widest bar overall: 6-digit flour
+  // and water with 4-digit salt and yeast (100% hydration, 5% salt, 3% yeast).
   const cases = [
-    { hydration: '50', values: ['143697 g', '71848 g', '4024 g', '431 g'] },
-    { hydration: '100', values: ['108321 g', '108321 g', '3033 g', '325 g'] },
+    { name: '50-percent', hydration: '50', salt: '2.8', yeast: '0.3', values: ['143697 g', '71848 g', '4024 g', '431 g'] },
+    { name: 'widest', hydration: '100', salt: '5', yeast: '3', values: ['105769 g', '105769 g', '5288 g', '3173 g'] },
   ]
-  for (const { hydration, values } of cases) {
+  for (const { name, hydration, salt, yeast, values } of cases) {
     await setField(page, 'Hydration', hydration)
+    await setField(page, 'Salt', salt)
+    await setField(page, 'Yeast (IDY)', yeast)
     await expect(bar.locator('dd')).toHaveText(values)
     // Nothing is clipped or spills into the next column: the text fits inside its own cell.
     const overflow = await bar.locator('dd').evaluateAll((cells) =>
@@ -140,6 +144,17 @@ test('FR-18 the summary bar shows 6-digit totals in full at 320 px (100 × 2000 
     )
     expect(overflow, 'summary bar values wider than their column').toEqual([])
     await expect(bar).not.toContainText('…')
-    await proof(`FR-18-320-summary-bar-6-digit-totals-${hydration}-percent`, bar)
+    // The bar itself, with its arrow, stays inside the screen.
+    const fit = await bar.evaluate((nav) => {
+      const link = nav.querySelector('a')!
+      const go = nav.querySelector('.go')!.getBoundingClientRect()
+      return {
+        link: link.scrollWidth <= link.clientWidth,
+        go: go.right <= window.innerWidth,
+        page: document.documentElement.scrollWidth <= window.innerWidth,
+      }
+    })
+    expect(fit).toEqual({ link: true, go: true, page: true })
+    await proof(`FR-18-320-summary-bar-${name}-totals`, bar)
   }
 })
