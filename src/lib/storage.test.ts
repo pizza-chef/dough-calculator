@@ -8,6 +8,7 @@ import {
   loadSaved,
   overwriteSaved,
   parseStoredData,
+  readStoredData,
   renameSaved,
   saveAsNew,
   saveData,
@@ -157,9 +158,21 @@ describe('unavailable storage', () => {
 
   test('FR-16 a full quota makes saving report failure without throwing', () => {
     const full = new FullStorage()
-    expect(loadData(full).available).toBe(true)
     expect(() => saveData({ current: inputs(), saved: [] }, full)).not.toThrow()
     expect(saveData({ current: inputs(), saved: [] }, full)).toBe(false)
+  })
+
+  test('FR-16 a full quota at startup still loads the stored data, read-only (available: false)', () => {
+    const current = inputs()
+    current.hydrationPct = 70
+    const saved = [{ id: 'kept', name: 'Kept dough', lastUsed: 3, inputs: inputs() }]
+    const full = new FullStorage({ [STORAGE_KEY]: JSON.stringify({ version: 1, current, saved }) })
+    const loaded = loadData(full)
+    expect(loaded.available).toBe(false)
+    expect(loaded.current.hydrationPct).toBe(70)
+    expect(loaded.saved).toEqual(saved)
+    // Nothing was written or removed.
+    expect([...full.data.keys()]).toEqual([STORAGE_KEY])
   })
 
   test('FR-16 no storage at all reports unavailable', () => {
@@ -167,13 +180,36 @@ describe('unavailable storage', () => {
     expect(saveData({ current: inputs(), saved: [] }, null)).toBe(false)
   })
 
-  test('FR-16 getStorage returns null when localStorage throws', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('quota', 'QuotaExceededError')
+  test('FR-16 getStorage returns null only when localStorage cannot be read', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('disabled', 'SecurityError')
     })
     expect(getStorage()).toBeNull()
     vi.restoreAllMocks()
     expect(getStorage()).not.toBeNull()
+  })
+
+  test('FR-16 a full localStorage is still returned so stored doughs can be read (writes are probed by loadData)', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, current: {}, saved: [] }))
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    })
+    const storage = getStorage()
+    expect(storage).not.toBeNull()
+    expect(loadData(storage).available).toBe(false)
+    vi.restoreAllMocks()
+    expect(loadData(getStorage()).available).toBe(true)
+    localStorage.clear()
+  })
+
+  test('FR-15 FR-16 readStoredData reads the latest stored data, or null when storage cannot be read', () => {
+    const storage = new MemoryStorage()
+    expect(readStoredData(storage)).toEqual({ current: createDefaultInputs(), saved: [] })
+    const saved = [{ id: 'x', name: 'X', lastUsed: 1, inputs: inputs() }]
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, current: inputs(), saved }))
+    expect(readStoredData(storage)!.saved).toEqual(saved)
+    expect(readStoredData(new ThrowingStorage())).toBeNull()
+    expect(readStoredData(null)).toBeNull()
   })
 })
 

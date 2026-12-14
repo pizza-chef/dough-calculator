@@ -27,9 +27,16 @@ export class ThrowingStorage implements StorageLike {
   }
 }
 
-/** Storage that reads fine but whose writes fail (quota full). */
+/** Storage that reads fine but whose writes fail while `full` is true (quota full). */
 export class FullStorage extends MemoryStorage {
-  override setItem(): void {
-    throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+  full = true
+  /** Puts data in place directly (the way an earlier visit would have). */
+  constructor(seed: Record<string, string> = {}) {
+    super()
+    for (const [key, value] of Object.entries(seed)) this.data.set(key, value)
+  }
+  override setItem(key: string, value: string): void {
+    if (this.full) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+    super.setItem(key, value)
   }
 }

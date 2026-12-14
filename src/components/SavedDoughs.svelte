@@ -81,8 +81,8 @@
 
   {#if !appState.storageAvailable}
     <p class="notice" role="status" data-testid="storage-notice">
-      <strong>Saving is off.</strong> This browser is not letting the page store data, so your inputs and saved
-      doughs will be lost when you close it.
+      <strong>Saving is off.</strong> This browser is not letting the page store data (storage is blocked or full),
+      so changes you make now are lost when you close it.
     </p>
   {/if}
 

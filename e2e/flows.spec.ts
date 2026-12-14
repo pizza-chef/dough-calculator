@@ -1,5 +1,6 @@
 // Multi-step flows. Each saves a numbered screenshot sequence (step-1, step-2, …);
 // with PROOF=1 every test also records a video for the verification report.
+import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { card, chooseType, field, openApp, row, saveDough, savedNames, setField } from './helpers.ts'
 
@@ -150,6 +151,98 @@ test('FR-15 save and overwrite are disabled while the inputs are invalid', async
   await expect(page.getByRole('button', { name: 'Overwrite Valid dough' })).toBeDisabled()
   await expect(page.getByText('Fix the highlighted inputs to save.')).toBeVisible()
   await proof('FR-15-save-disabled-while-invalid', page.getByTestId('saved-doughs'))
+})
+
+const storedData = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('dough-calculator:v1')!) as StoredData)
+
+interface StoredData {
+  current: { hydrationPct: number }
+  saved: { name: string }[]
+}
+
+test('FR-15 two tabs: a dough saved in one tab is kept when the other tab changes its inputs', async ({
+  page,
+  context,
+  proof,
+}) => {
+  // Tab A (page) has been open since before tab B saved anything.
+  const tabB = await context.newPage()
+  await openApp(tabB)
+  await setField(tabB, 'Hydration', '70')
+  await saveDough(tabB, 'Saved in tab B')
+  await proof('FR-15-two-tabs-1-tab-b-saved-a-dough', tabB.getByTestId('saved-doughs'))
+
+  // Tab A lists it after the storage event, and changing an input there keeps it stored.
+  await expect.poll(() => savedNames(page)).toEqual(['Saved in tab B'])
+  await setField(page, 'Hydration', '62')
+  await expect.poll(async () => (await storedData(page)).current.hydrationPct).toBe(62)
+  expect((await storedData(page)).saved.map((d) => d.name)).toEqual(['Saved in tab B'])
+  await expect(field(page, 'Hydration')).toHaveValue('62')
+  await proof('FR-15-two-tabs-2-tab-a-edited-and-still-lists-it', page.getByTestId('saved-doughs'))
+
+  // Tab A saves its own dough: tab B lists both, and so does a tab opened now.
+  await saveDough(page, 'Saved in tab A')
+  await expect.poll(() => savedNames(tabB)).toEqual(['Saved in tab A', 'Saved in tab B'])
+  const tabC = await context.newPage()
+  await openApp(tabC)
+  await expect.poll(() => savedNames(tabC)).toEqual(['Saved in tab A', 'Saved in tab B'])
+  await expect(field(tabC, 'Hydration')).toHaveValue('62')
+  await proof('FR-15-two-tabs-3-a-new-tab-lists-both', tabC.getByTestId('saved-doughs'))
+})
+
+test('FR-15 two tabs: a tab that missed the storage event still keeps the other tab’s dough when it saves', async ({
+  page,
+  context,
+  proof,
+}) => {
+  // Tab A never sees storage events (like a frozen or cached tab).
+  await page.addInitScript(() => {
+    window.addEventListener('storage', (event) => event.stopImmediatePropagation(), { capture: true })
+  })
+  await page.reload()
+  const tabB = await context.newPage()
+  await openApp(tabB)
+  await saveDough(tabB, 'Saved in tab B')
+  await expect.poll(async () => (await storedData(page)).saved.map((d) => d.name)).toEqual(['Saved in tab B'])
+  expect(await savedNames(page)).toEqual([])
+
+  // Saving in tab A merges with what is stored instead of writing its own stale list.
+  await saveDough(page, 'Saved in tab A')
+  expect((await storedData(page)).saved.map((d) => d.name)).toEqual(['Saved in tab B', 'Saved in tab A'])
+  await expect.poll(() => savedNames(page)).toEqual(['Saved in tab A', 'Saved in tab B'])
+  await proof('FR-15-two-tabs-missed-event-tab-a-keeps-both', page.getByTestId('saved-doughs'))
+})
+
+test('FR-16 a full storage quota at startup still shows the saved doughs, with saving off', async ({
+  page,
+  proof,
+}) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      const inputs = { doughType: 'biga', hydrationPct: 66, biga: { prefermentPct: 50, prefermentYeastPct: 0.4 } }
+      const saved = [{ id: 'kept', name: 'Kept dough', lastUsed: 1, inputs }]
+      localStorage.setItem('dough-calculator:v1', JSON.stringify({ version: 1, current: { hydrationPct: 68 }, saved }))
+      sessionStorage.setItem('seeded', '1')
+    }
+    // From here on the quota is full: every localStorage write fails.
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (this === window.localStorage) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    }
+  })
+  await page.reload()
+  await expect(field(page, 'Hydration')).toHaveValue('68')
+  await expect.poll(() => savedNames(page)).toEqual(['Kept dough'])
+  await expect(page.getByTestId('storage-notice')).toContainText('Saving is off.')
+  await proof('FR-16-full-quota-saved-doughs-shown-read-only', page.getByTestId('saved-doughs'))
+
+  // Loading still works for this visit, and the stored data is left as it was.
+  await page.getByRole('button', { name: 'Load Kept dough' }).click()
+  await expect(page.getByRole('radio', { name: 'Biga' })).toBeChecked()
+  await expect(field(page, 'Hydration')).toHaveValue('66')
+  expect((await storedData(page)).current.hydrationPct).toBe(68)
 })
 
 test('FR-16 corrupt saved data does not break the app', async ({ page, proof }) => {

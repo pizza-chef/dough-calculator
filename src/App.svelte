@@ -15,11 +15,14 @@
 
   let { appState = doughState, locale = browserLocale }: Props = $props()
 
-  // Autosave the inputs on every change ($effect needs component init). The
-  // state instance is fixed for the component's lifetime, so reading the
-  // initial value of the prop here is intended.
+  // Autosave the inputs on every change and keep the saved list in step with
+  // other tabs ($effect needs component init). The state instance is fixed for
+  // the component's lifetime, so reading the initial value of the prop here is
+  // intended.
   // svelte-ignore state_referenced_locally
   appState.startAutosave()
+  // svelte-ignore state_referenced_locally
+  appState.startSync()
 </script>
 
 <div class="page">

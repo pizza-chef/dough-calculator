@@ -33,7 +33,10 @@ export interface StoredData {
 }
 
 export interface LoadResult extends StoredData {
-  /** False when localStorage is missing or throws. */
+  /**
+   * False when localStorage is missing, cannot be read or cannot be written
+   * (for example a full quota). Readable data is still returned, read-only.
+   */
   available: boolean
 }
 
@@ -41,19 +44,30 @@ export interface LoadResult extends StoredData {
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /**
- * Returns window.localStorage if it is present and writable, otherwise null
- * (for example private mode, disabled storage or a full quota).
+ * Returns window.localStorage if it is present and readable, otherwise null
+ * (for example disabled storage). A full quota still returns it, so stored
+ * doughs can be shown; `loadData` checks whether writes work.
  */
 export function getStorage(): StorageLike | null {
   try {
     const storage = globalThis.localStorage
     if (!storage) return null
-    const probe = `${STORAGE_KEY}:probe`
-    storage.setItem(probe, '1')
-    storage.removeItem(probe)
+    storage.getItem(STORAGE_KEY)
     return storage
   } catch {
     return null
+  }
+}
+
+/** True if a small write works (false for a full quota or read-only storage). */
+function canWrite(storage: StorageLike): boolean {
+  const probe = `${STORAGE_KEY}:probe`
+  try {
+    storage.setItem(probe, '1')
+    storage.removeItem(probe)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -149,13 +163,24 @@ export function parseStoredData(json: string | null): StoredData {
 // ---------------------------------------------------------------------------
 // Load / save
 
-export function loadData(storage: StorageLike | null = getStorage()): LoadResult {
-  if (!storage) return { ...parseStoredData(null), available: false }
+/** The latest stored data, or null when there is no storage or it cannot be read. */
+export function readStoredData(storage: StorageLike | null): StoredData | null {
+  if (!storage) return null
   try {
-    return { ...parseStoredData(storage.getItem(STORAGE_KEY)), available: true }
+    return parseStoredData(storage.getItem(STORAGE_KEY))
   } catch {
-    return { ...parseStoredData(null), available: false }
+    return null
   }
+}
+
+/**
+ * Loads the stored data. When storage can be read but not written (a full
+ * quota), the data is still returned, with `available: false` (read-only).
+ */
+export function loadData(storage: StorageLike | null = getStorage()): LoadResult {
+  const data = readStoredData(storage)
+  if (!storage || !data) return { ...parseStoredData(null), available: false }
+  return { ...data, available: canWrite(storage) }
 }
 
 /** Saves everything; returns false (and never throws) if storage fails. */

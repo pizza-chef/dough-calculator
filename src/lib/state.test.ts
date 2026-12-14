@@ -146,12 +146,124 @@ describe('DoughState', () => {
 
     const nothing = new DoughState(null)
     expect(nothing.storageAvailable).toBe(false)
+  })
 
-    const full = new DoughState(new FullStorage())
-    expect(full.storageAvailable).toBe(true)
-    full.setField('hydrationPct', 70)
-    full.persist()
-    expect(full.storageAvailable).toBe(false)
-    expect(full.result.valid).toBe(true)
+  test('FR-16 a full quota at startup shows the stored doughs read-only with saving off', () => {
+    const current = createDefaultInputs()
+    current.hydrationPct = 70
+    const kept = { id: 'kept', name: 'Kept dough', lastUsed: 3, inputs: createDefaultInputs() }
+    const json = JSON.stringify({ version: 1, current, saved: [kept] })
+    const full = new FullStorage({ [STORAGE_KEY]: json })
+    const state = new DoughState(full)
+    expect(state.storageAvailable).toBe(false)
+    expect(state.inputs.hydrationPct).toBe(70)
+    expect(state.saved.map((d) => d.name)).toEqual(['Kept dough'])
+    // The app keeps working in memory; the stored data is left as it was.
+    state.setField('hydrationPct', 68)
+    state.saveAs('This visit only')
+    state.persist()
+    expect(state.result.valid).toBe(true)
+    expect(state.saved.map((d) => d.name)).toEqual(['Kept dough', 'This visit only'])
+    expect(full.getItem(STORAGE_KEY)).toBe(json)
+  })
+
+  test('FR-16 a write that fails mid-visit turns saving off and keeps the doughs in memory', () => {
+    const storage = new FullStorage()
+    storage.full = false
+    const state = new DoughState(storage)
+    expect(state.storageAvailable).toBe(true)
+    state.saveAs('Stored')
+    storage.full = true
+    state.setField('hydrationPct', 70)
+    state.persist()
+    expect(state.storageAvailable).toBe(false)
+    state.saveAs('Memory only')
+    state.setField('hydrationPct', 71)
+    state.persist()
+    expect(state.saved.map((d) => d.name)).toEqual(['Stored', 'Memory only'])
+    expect(loadData(storage).saved.map((d) => d.name)).toEqual(['Stored'])
+  })
+})
+
+describe('DoughState in two tabs (one shared storage)', () => {
+  const names = (list: readonly { name: string }[]) => list.map((d) => d.name)
+  const storedNames = (storage: MemoryStorage) => names(loadData(storage).saved)
+
+  test('FR-14 FR-15 changing inputs in an older tab keeps a dough saved in another tab', () => {
+    const storage = new MemoryStorage()
+    const tabA = new DoughState(storage)
+    tabA.persist() // tab A was open first and has autosaved
+    const tabB = new DoughState(storage)
+    tabB.saveAs('Saved in tab B')
+    expect(storedNames(storage)).toEqual(['Saved in tab B'])
+    // Tab A never heard about it (no storage event yet) and autosaves an input change.
+    tabA.setField('hydrationPct', 70)
+    tabA.persist()
+    expect(storedNames(storage)).toEqual(['Saved in tab B'])
+    expect(loadData(storage).current.hydrationPct).toBe(70)
+    expect(names(tabA.saved)).toEqual(['Saved in tab B'])
+    // A brand-new tab sees it too.
+    expect(names(new DoughState(storage).saved)).toEqual(['Saved in tab B'])
+  })
+
+  test('FR-15 save, rename, overwrite, delete and load in one tab keep the other tab’s doughs', () => {
+    const storage = new MemoryStorage()
+    const tabA = new DoughState(storage)
+    const tabB = new DoughState(storage)
+    const a1 = tabA.saveAs('A1')!
+    const b1 = tabB.saveAs('B1')!
+    // Tab A's list is stale (no event), but its next save merges with what is stored.
+    tabA.saveAs('A2')
+    expect(storedNames(storage)).toEqual(['A1', 'B1', 'A2'])
+    expect(names(tabA.saved)).toEqual(['A1', 'B1', 'A2'])
+    // Tab B renames A1 and deletes nothing of A's.
+    tabB.rename(a1, 'A1 renamed')
+    expect(storedNames(storage)).toEqual(['A1 renamed', 'B1', 'A2'])
+    expect(names(tabB.saved)).toEqual(['A1 renamed', 'B1', 'A2'])
+    // Tab A (stale again) overwrites B1 with its inputs and deletes A2.
+    tabA.setField('hydrationPct', 72)
+    tabA.overwrite(b1)
+    const a2 = tabA.saved.find((d) => d.name === 'A2')!.id
+    tabA.remove(a2)
+    expect(storedNames(storage)).toEqual(['A1 renamed', 'B1'])
+    expect(loadData(storage).saved.find((d) => d.id === b1)!.inputs.hydrationPct).toBe(72)
+    // Tab B loads B1 as tab A overwrote it, and the stored list keeps A1 renamed.
+    tabB.load(b1)
+    expect(tabB.inputs.hydrationPct).toBe(72)
+    expect(storedNames(storage)).toEqual(['A1 renamed', 'B1'])
+    expect(tabB.savedByLastUsed[0].id).toBe(b1)
+  })
+
+  test('FR-15 a dough deleted in another tab is not brought back by an older tab', () => {
+    const storage = new MemoryStorage()
+    const tabA = new DoughState(storage)
+    const gone = tabA.saveAs('Delete me')!
+    const tabB = new DoughState(storage)
+    tabB.remove(gone)
+    tabA.setField('hydrationPct', 70)
+    tabA.persist()
+    tabA.saveAs('Later')
+    expect(storedNames(storage)).toEqual(['Later'])
+    // Loading or overwriting the deleted dough in the old tab does nothing but refresh the list.
+    tabA.overwrite(gone)
+    tabA.load(gone)
+    expect(tabA.inputs.hydrationPct).toBe(70)
+    expect(names(tabA.saved)).toEqual(['Later'])
+    expect(storedNames(storage)).toEqual(['Later'])
+  })
+
+  test('FR-15 reloadSaved picks up another tab’s changes (used for storage events and when the tab is shown again)', () => {
+    const storage = new MemoryStorage()
+    const tabA = new DoughState(storage)
+    const tabB = new DoughState(storage)
+    tabB.saveAs('From tab B')
+    expect(tabA.saved).toEqual([])
+    tabA.reloadSaved()
+    expect(names(tabA.saved)).toEqual(['From tab B'])
+    // The inputs of each tab stay its own.
+    tabB.setField('hydrationPct', 75)
+    tabB.persist()
+    tabA.reloadSaved()
+    expect(tabA.inputs.hydrationPct).toBe(65)
   })
 })

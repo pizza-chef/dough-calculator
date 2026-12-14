@@ -12,7 +12,7 @@ export interface ProofOptions {
 export type Proof = (name: string, target?: ProofTarget, options?: ProofOptions) => Promise<string>
 
 type Fixtures = {
-  /** Fails the test on any console error / warning or uncaught page error. */
+  /** Fails the test on any console error / warning or uncaught page error, in any page of the test. */
   consoleGuard: void
   /**
    * Takes a screenshot (of an element, or of the visible page), saves it as
@@ -24,14 +24,15 @@ type Fixtures = {
 
 export const test = base.extend<Fixtures>({
   consoleGuard: [
-    async ({ page }, use) => {
+    // Listens on the browser context, so pages a test opens itself (a second tab) are covered too.
+    async ({ context }, use) => {
       const problems: string[] = []
-      page.on('console', (msg) => {
+      context.on('console', (msg) => {
         if (msg.type() === 'error' || msg.type() === 'warning') {
           problems.push(`console.${msg.type()}: ${msg.text()}`)
         }
       })
-      page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`))
+      context.on('weberror', (err) => problems.push(`pageerror: ${err.error().message}`))
       await use()
       expect(problems, 'no console errors, warnings or page errors').toEqual([])
     },
